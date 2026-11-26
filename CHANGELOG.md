@@ -14,6 +14,7 @@ All notable new features and critical fixes for MoilStack .md.
 
 ### Changed
 - **Midnight theme** — now a deep navy-charcoal (content `#101318`) instead of near-pure black, so it has depth and sits well next to the frosted sidebar. The teal accent is unchanged.
+- **Grouped editor toolbar** — Save, Export, Focus and Full width sit together in one rounded button group, macOS style. With the translucent sidebar, the toolbar uses the content background with no divider lines, so the title bar, toolbar and document read as one surface.
 - **App appearance follows the theme** — native menus, dialogs and the sidebar material use light or dark to match the chosen theme, not the system setting.
 
 ### Fixed

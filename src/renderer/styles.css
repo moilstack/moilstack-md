@@ -6908,7 +6908,9 @@ body.translucent .left-sidebar {
 }
 body.translucent .main-content {
   background: var(--bg);
-  border-top: 1px solid var(--divider);
+  /* Same colour as the content, so the title bar and toolbar read as one
+     surface (the 1px stays so nothing shifts) */
+  border-top: 1px solid var(--bg);
 }
 /* Respect "Reduce transparency" / high contrast: go back to solid. */
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
@@ -6949,4 +6951,26 @@ body.translucent .left-sidebar .recents-section {
 }
 body.translucent .left-sidebar .recents-count {
   background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+
+/* ─── Editor toolbar: content-coloured, grouped buttons ────────────
+   With the translucent title bar the toolbar's --surface tint read as a
+   coloured stripe; it now uses the content background. The Save /
+   Export / Focus / Width buttons sit in one rounded group, the way
+   macOS toolbars group related items. */
+body.translucent .editor-toolbar {
+  background: var(--bg);
+  border-bottom-color: var(--bg);   /* no line: toolbar and document are one surface */
+}
+.topbar-actions {
+  gap: 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text-primary) 3%, var(--bg));
+}
+.topbar-actions .icon-btn--lg {
+  width: 30px;
+  height: 28px;
+  border-radius: 7px;
 }
