@@ -227,6 +227,70 @@ const InShort = (() => {
     b.querySelector('.in-short__body').textContent = msg
   }
 
+  /* ── Secret check ──
+     Before text goes to the AI, look for things that look like API keys,
+     tokens or private keys. Local check only; nothing is sent. */
+
+  const SECRET_PATTERNS = [
+    ['Anthropic API key',   /\bsk-ant-[A-Za-z0-9_-]{20,}/],
+    ['OpenAI API key',      /\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}/],
+    ['AWS access key',      /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
+    ['GitHub token',        /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})/],
+    ['Google API key',      /\bAIza[0-9A-Za-z_-]{35}\b/],
+    ['Slack token',         /\bxox[abposr]-[A-Za-z0-9-]{10,}/],
+    ['Stripe secret key',   /\b[sr]k_live_[A-Za-z0-9]{20,}/],
+    ['Private key',         /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/],
+    ['JSON Web Token',      /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
+    // key = value with a long random-looking value
+    ['Secret value',        /\b(?:api[_-]?key|secret|access[_-]?token|auth[_-]?token|client[_-]?secret|password|passwd)\b["']?\s*[:=]\s*["']?(?=[A-Za-z0-9_\-\/+=.]*\d)[A-Za-z0-9_\-\/+=.]{16,}/i],
+  ]
+
+  /** Kinds of secrets found in the text (empty when it looks clean). */
+  function findSecrets(text) {
+    const found = []
+    for (const [kind, re] of SECRET_PATTERNS) {
+      if (re.test(text) && !(kind === 'OpenAI API key' && found.includes('Anthropic API key'))) found.push(kind)
+    }
+    return found
+  }
+
+  const _secretOk = new Set()   // path:hash the user agreed to summarize anyway (this session)
+
+  function _showSecretPrompt(kinds, onYes) {
+    const b = _ensureBanner(); if (!b) return
+    b.classList.remove('hidden', 'in-short--loading')
+    b.classList.add('in-short--error')
+    b.querySelector('.in-short__tags')?.classList.add('hidden')
+    const body = b.querySelector('.in-short__body')
+    body.replaceChildren()
+    const msg = document.createElement('span')
+    msg.textContent = `This file seems to contain ${_kindsText(kinds)}. Summarizing sends its text to your AI provider. `
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'in-short__link'
+    btn.textContent = 'Summarize anyway'
+    btn.addEventListener('click', onYes)
+    body.append(msg, btn)
+  }
+
+  function _kindsText(kinds) {
+    const k = kinds.map(x => x === 'Secret value' ? 'a secret value' : `an ${x}`.replace(/^an ([^AEIOU])/, 'a $1'))
+    return k.length > 1 ? k.slice(0, -1).join(', ') + ' and ' + k.at(-1) : k[0]
+  }
+
+  /** Scratchpad and other callers: ask before sending text with secrets. → true to go ahead */
+  async function confirmIfSecrets(text) {
+    const kinds = findSecrets(text)
+    if (!kinds.length) return true
+    if (typeof ConfirmDialog === 'undefined') return false
+    return ConfirmDialog.ask({
+      title: 'Possible API keys found',
+      message: `This note seems to contain ${_kindsText(kinds)}.`,
+      note: 'In short sends the note\'s text to your AI provider. Summarize it anyway?',
+      okLabel: 'Summarize anyway',
+    })
+  }
+
   /* ── Flow ── */
 
   const FORMAT = 2   // bump when the summary format changes, so old cached ones are redone
@@ -272,6 +336,12 @@ const InShort = (() => {
     if (!model || AIConfigManager.validateModel(model).length) {
       // On by default, so stay quiet when no AI model is set up
       _hide()
+      return
+    }
+
+    const kinds = findSecrets(_body(text))
+    if (kinds.length && !_secretOk.has(path + ':' + hash)) {
+      _showSecretPrompt(kinds, () => { _secretOk.add(path + ':' + hash); _request(force) })
       return
     }
 
@@ -351,5 +421,38 @@ const InShort = (() => {
     _onPreviewRendered()
   }
 
-  return { init, applySetting, isEnabled }
+  /* ── For other views (Scratchpad notes) ── */
+
+  /** Summarize any text on demand → summary string (may contain **bold**). Throws on failure. */
+  async function summarize(text, name = 'note') {
+    if (!_hasModel()) throw new Error('Set up an AI model in Settings → AI first.')
+    const model = AIConfigManager.getActiveModel()
+    const messages = [
+      { role: 'system', content:
+        'You write a short "In short" summary of a note. Reply with ONLY the summary: in plain, ' +
+        'simple language, what the note is about and its main point in 1 or 2 short sentences, ' +
+        '20 to 35 words, no "In short:" label. Wrap the 2 or 3 most important phrases ' +
+        '(1 to 4 words each) in **double asterisks**; no other Markdown.' },
+      { role: 'user', content: `Note "${name}":\n"""\n${_body(text).slice(0, MAX_CHARS)}\n"""` },
+    ]
+    const reply = (await aiService.complete(messages, model) || '').trim()
+      .replace(/^in short\s*:\s*/i, '').replace(/^["'“”]+|["'“”]+$/g, '').trim()
+    if (!reply) throw new Error('The AI returned no summary.')
+    return reply
+  }
+
+  /** Put a summary into an element safely: only **bold** is honoured, no HTML. */
+  function renderSummary(el, text) {
+    el.replaceChildren()
+    text.split(/(\*\*[^*]+\*\*)/).forEach(part => {
+      if (!part) return
+      if (/^\*\*[^*]+\*\*$/.test(part)) {
+        const strong = document.createElement('strong')
+        strong.textContent = part.slice(2, -2)
+        el.append(strong)
+      } else el.append(document.createTextNode(part.replace(/\*/g, '')))
+    })
+  }
+
+  return { init, applySetting, isEnabled, findSecrets, confirmIfSecrets, summarize, renderSummary, hash: _hash, hasModel: _hasModel }
 })()

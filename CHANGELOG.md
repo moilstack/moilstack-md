@@ -7,9 +7,17 @@ All notable new features and critical fixes for MoilStack .md.
 ## [Unreleased]
 
 ### Added
-- **Scratchpad note cards** — click *Scratchpad* in Recent Files to see your quick notes as cards, each with a title (its first line) and a few rendered lines. Click a card to expand it with **Copy**, **Copy as Markdown**, **Edit**, **Save as file…**, **Pin** and **Delete** (with Undo). *Edit* (or double-click) opens the note in the normal editor with every feature; typing there keeps the card up to date. While a note is open, a bar above the editor shows **← Scratchpad / note title** with **Copy**, **Save as file…** and **Done** (or press Esc) to go back. **+ New note** and **Paste as note** add notes in one click. Notes are kept automatically in the app's own data, never in your folders; the existing Scratchpad text becomes the first card.
+- **Scratchpad note cards** — click *Scratchpad* in Recent Files to see your quick notes as flat, equal-size cards, each with a title (its first line) and its rendered text. Click a card (or press Enter) to open the full note in a dialog over the grid, with an icon toolbar for **In short**, **Copy**, **Copy as Markdown**, **Save as file…**, **Pin** and **Delete** (with Undo), plus **Edit**; ← / → step through notes and Esc closes it. *Edit* (or double-click) opens the note in the normal editor with every feature; typing there keeps the card up to date. While a note is open, a bar above the editor shows **← Scratchpad / note title** with **Copy**, **Save as file…** and **Done** (or press Esc), which returns to the grid with the note's card highlighted. **+ New note** and **Paste as note** add notes in one click. Notes are kept automatically in the app's own data, never in your folders; the existing Scratchpad text becomes the first card.
+- **In short for Scratchpad notes** — hover a card and click ✨ to get a one- or two-sentence AI summary. Cards with a summary show it instead of the text (✨ switches back), and the note dialog shows it as an *In short* banner. Summaries are saved with the note and only regenerated on request; editing the note hides an out-of-date summary. Each card also has a hover **Delete** icon.
+- **API key check before In short** — before a note or file is sent for a summary, it's checked on your device for things that look like API keys, tokens or private keys (OpenAI, Anthropic, AWS, GitHub, Google, Slack, Stripe, JWTs, `api_key = …` and similar). If any are found, you're asked first (*Summarize anyway*); clean text is summarized straight away.
+- **Translucent sidebar** — on macOS the Explorer sidebar and the title bar above it use the native frosted-glass material, like Finder, Notes and Mail; on Windows 11 (22H2+) they use Mica. Sidebar rows use rounded, see-through highlights to match. Dark themes switch to the dark glass with a lighter tint. Reduce Transparency, high contrast, Windows 10 and older systems keep the solid sidebar.
+
+### Changed
+- **Midnight theme** — now a deep navy-charcoal (content `#101318`) instead of near-pure black, so it has depth and sits well next to the frosted sidebar. The teal accent is unchanged.
+- **App appearance follows the theme** — native menus, dialogs and the sidebar material use light or dark to match the chosen theme, not the system setting.
 
 ### Fixed
+- **Scratchpad *Edit* opens the editor** — it no longer stays in Preview when the editor was in preview-only mode.
 - **Saving the Scratchpad from Recent Files** — choosing *Save* on the Scratchpad's × no longer fails after the file is written.
 
 ---

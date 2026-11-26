@@ -292,6 +292,11 @@ function _extractTags(content) {
 function registerIpcHandlers() {
 
   // Sync IPC: renderer reads app version during preload initialisation
+  // Keep the native appearance (and so the vibrancy material behind the
+  // translucent sidebar) in step with the app theme, not the OS setting.
+  ipcMain.on('theme:set-appearance', (_e, dark) => {
+    require('electron').nativeTheme.themeSource = dark ? 'dark' : 'light'
+  })
   ipcMain.on('app:get-version', (event) => { event.returnValue = app.getVersion() })
 
   // Release notes for one version, from the bundled CHANGELOG.md:

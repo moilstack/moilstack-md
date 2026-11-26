@@ -755,6 +755,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     _wcContainer?.remove();
     document.body.classList.add('platform-darwin');
   }
+  if (window.electronAPI?.translucent) document.body.classList.add('translucent');
 
   const _wcMinimize = document.getElementById('wc-minimize');
   const _wcMaximize = document.getElementById('wc-maximize');

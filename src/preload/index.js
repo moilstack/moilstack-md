@@ -9,6 +9,8 @@ const { contextBridge, ipcRenderer } = require('electron')
  */
 contextBridge.exposeInMainWorld('electronAPI', {
   platform: process.platform,
+  translucent: process.argv.includes('--moil-translucent'),
+  setAppearance: (dark) => ipcRenderer.send('theme:set-appearance', !!dark),
   appVersion: require('electron').ipcRenderer.sendSync('app:get-version'),
 
   // This (or another) version's section of CHANGELOG.md → { ok, version, notes } | { ok: false, error }

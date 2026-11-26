@@ -46,7 +46,7 @@ const ThemeManager = (() => {
     paper:         ['#ffffff', '#f7f7f5', '#2383e2'],
     nord:          ['#2e3440', '#292e39', '#88c0d0'],
     forest:        ['#1f2622', '#1a201c', '#7fb685'],
-    midnight:      ['#0a0a0b', '#000000', '#2dd4bf'],
+    midnight:      ['#101318', '#0b0e12', '#2dd4bf'],
     dark:          ['#282c34', '#21252b', '#c678dd'],
   };
 
@@ -66,6 +66,7 @@ const ThemeManager = (() => {
 
   function _setAttr(theme) {
     _html.setAttribute('data-theme', theme);
+    window.electronAPI?.setAppearance?.(DARK_THEMES.has(theme));
     // EditorCore is loaded after this module; reference is lazy (resolved at call time).
     if (typeof EditorCore !== 'undefined') EditorCore.updateHighlight();
   }
@@ -169,6 +170,7 @@ const ThemeManager = (() => {
     const saved = localStorage.getItem('theme') || 'dark';
     const theme = LABELS[saved] ? saved : 'dark';
     _html.setAttribute('data-theme', theme);
+    window.electronAPI?.setAppearance?.(DARK_THEMES.has(theme));
     updateToggleUI(theme);
     const btn = document.getElementById('theme-toggle');
     btn?.setAttribute('aria-haspopup', 'menu');

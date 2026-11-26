@@ -1,6 +1,13 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, screen } = require('electron')
 const path = require('path')
 const fs   = require('fs')
+const os   = require('os')
+
+// Translucent sidebar: native vibrancy on macOS, Mica on Windows 11 22H2+
+// (build 22621, the first build where backgroundMaterial works on frameless
+// windows). Everything else keeps the solid sidebar.
+const TRANSLUCENT = process.platform === 'darwin' ||
+  (process.platform === 'win32' && Number(os.release().split('.')[2]) >= 22621)
 const { registerIpcHandlers, updateJumpList, seedDefaultModels } = require('./ipc')
 const { startReleaseCheck } = require('./releaseCheck')
 
@@ -129,12 +136,15 @@ if (!gotLock) {
       // in ipc.js) — 'ready-to-show' alone only guarantees a first paint,
       // not that theme/sidebar-state/folder-listing JS has run, so relying
       // on it left a brief flash of half-initialised UI.
-      backgroundColor: '#282c34',
+      backgroundColor: TRANSLUCENT ? '#00000000' : '#282c34',
+      ...(process.platform === 'darwin' ? { vibrancy: 'sidebar', visualEffectState: 'followWindow' } : {}),
+      ...(TRANSLUCENT && process.platform === 'win32' ? { backgroundMaterial: 'mica' } : {}),
       show: false,
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload', 'index.js'),
         contextIsolation: true,
         nodeIntegration: false,
+        additionalArguments: TRANSLUCENT ? ['--moil-translucent'] : [],
       },
     })
 
