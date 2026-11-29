@@ -7231,3 +7231,4 @@ body:has(.scratch-view:not(.hidden)) .header-scratch-tools { display: flex; }
 }
 .header-pill-btn--primary:hover { background: var(--primary); filter: brightness(1.08); }
 .header-pill-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.scratch-view:focus { outline: none; }

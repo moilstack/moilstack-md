@@ -251,6 +251,7 @@ const ScratchNotes = (() => {
     _view.className = 'scratch-view hidden'
     _view.setAttribute('role', 'region')
     _view.setAttribute('aria-label', 'Scratchpad')
+    _view.tabIndex = -1
     _view.innerHTML = `
       <div class="scratch-view__inner">
         <div class="scratch-view__header">
@@ -525,7 +526,7 @@ const ScratchNotes = (() => {
     if (typeof WelcomeScreen !== 'undefined') WelcomeScreen.hideWelcomeScreen()
     _render()
     _view.classList.remove('hidden')
-    if (!_expandedId && !_view.contains(document.activeElement)) _tools.querySelector('.scratch-new').focus()
+    if (!_expandedId && !_view.contains(document.activeElement)) _view.focus({ preventScroll: true })   // keeps Esc working without highlighting a button
   }
 
   function close() {
