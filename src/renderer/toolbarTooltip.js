@@ -6,7 +6,7 @@
  * shows a themed bubble below the button instead.
  */
 (() => {
-  const toolbar = document.querySelector('.editor-toolbar')
+  const toolbar = document.getElementById('app-header')
   if (!toolbar) return
 
   const tip = document.createElement('div')
@@ -41,7 +41,7 @@
     tip.classList.remove('toolbar-tooltip--visible')
   }
 
-  const target = e => e.target.closest?.('.editor-toolbar button')
+  const target = e => e.target.closest?.('#app-header :is(.header-doc-tools, .tb-capsule) button')
 
   toolbar.addEventListener('mouseover', e => { const b = target(e); if (b && b !== current) { hide(); show(b) } })
   toolbar.addEventListener('mouseout',  e => { if (current && !current.contains(e.relatedTarget)) hide() })

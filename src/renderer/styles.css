@@ -6974,3 +6974,166 @@ body.translucent .editor-toolbar {
   height: 28px;
   border-radius: 7px;
 }
+
+/* ─── Unified toolbar (macOS Notes / Xcode style) ─────────────────
+   One header row holds everything: document tools on the left, search
+   in the middle, view switch + AI and app actions on the right. Related
+   buttons share one capsule; buttons inside have no border of their own
+   and only show a soft fill on hover or when active. */
+#app-header {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  height: 46px;
+}
+.app-header__doc { display: flex; align-items: center; -webkit-app-region: no-drag; }
+.app-header__center { min-width: 0; padding: 0 8px; }
+.app-header__right { gap: 10px; }
+
+/* Document tools only make sense with a document open */
+body:has(#welcome-screen:not(.hidden)) .header-doc-tools,
+body:has(.scratch-view:not(.hidden)) .header-doc-tools { visibility: hidden; }
+
+/* Capsule: shared track for a group of icon buttons */
+.tb-capsule,
+body.translucent .topbar-actions.tb-capsule {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 0.5px solid color-mix(in srgb, var(--text-primary) 13%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  box-shadow: inset 0 0.5px 0 rgba(255,255,255,.35), 0 0.5px 1px rgba(0,0,0,.05);
+}
+:is([data-theme="dim"], [data-theme="nord"], [data-theme="forest"],
+    [data-theme="midnight"], [data-theme="dark"]) .tb-capsule {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  box-shadow: inset 0 0.5px 0 rgba(255,255,255,.08);
+}
+/* Buttons inside a capsule: borderless circles-ish, 28x26 */
+.tb-capsule :is(.icon-btn, .icon-btn--lg, .sidebar-toggle-btn, #theme-toggle, .header-settings-btn) {
+  width: 30px;
+  height: 26px;
+  min-width: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  opacity: 1;
+  box-shadow: none;
+  transition: background 120ms ease, color 120ms ease;
+}
+.tb-capsule :is(.icon-btn, .sidebar-toggle-btn, #theme-toggle, .header-settings-btn):hover {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  color: var(--text-primary);
+  border: none;
+}
+.tb-capsule :is(.icon-btn, .sidebar-toggle-btn, #theme-toggle, .header-settings-btn):active {
+  background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+}
+.tb-capsule .icon-btn svg { width: 16px; height: 16px; }
+.tb-capsule :is(.sidebar-toggle-btn--active, .icon-btn[aria-pressed="true"], .icon-btn.active),
+.tb-capsule :is(.sidebar-toggle-btn--active, .icon-btn[aria-pressed="true"], .icon-btn.active):hover {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+}
+.tb-capsule .hidden { display: none; }
+/* Theme: icon only; the label lives in the menu */
+.tb-capsule #theme-label,
+.tb-capsule .theme-toggle__caret { display: none; }
+/* Count badges on Ideas / Tasks stay as small dots over the icon */
+.tb-capsule .tasks-pill { position: relative; }
+.tb-capsule .tasks-pill__count {
+  position: absolute; top: -2px; right: -1px;
+  min-width: 14px; height: 14px; padding: 0 3px;
+  font-size: 9.5px; line-height: 14px; border-radius: 7px;
+}
+.tb-capsule .update-btn { height: 26px; border-radius: 999px; }
+
+/* Search: soft filled pill, no hard border */
+.header-search-wrap { width: min(300px, 100%); margin: 0 auto; }
+.header-search {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 0.5px solid transparent;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.header-search:hover { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.header-search:focus-within {
+  background: var(--editor-bg);
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.header-search__input { font-size: 13px; }
+.header-search__kbd {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  opacity: .8;
+  padding: 0;
+}
+
+/* View tools: AI button + Edit/Preview/Split segmented control */
+.header-view-tools { display: flex; align-items: center; gap: 8px; }
+.header-view-tools .ai-toolbar-btn {
+  margin-left: 0;
+  height: 28px;
+  padding: 0 11px 0 9px;
+  gap: 5px;
+  font-size: 12.5px;
+  border: 0.5px solid color-mix(in srgb, var(--text-primary) 13%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-primary);
+}
+.header-view-tools .ai-toolbar-btn svg { color: var(--primary); }
+.header-view-tools .ai-toolbar-btn:hover,
+.header-view-tools .ai-toolbar-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  color: var(--text-primary);
+}
+.header-view-tools .toggle-group {
+  margin-left: 0;
+  padding: 2px;
+  gap: 1px;
+  border: none;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  overflow: visible;
+}
+.header-view-tools .toggle-group button {
+  height: 24px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  border-radius: 6px;
+}
+.header-view-tools .toggle-group button:hover:not(.active) {
+  background: transparent;
+  color: var(--text-primary);
+}
+.header-view-tools .toggle-group button.active,
+[data-theme="light"] .header-view-tools .toggle-group button.active {
+  background: var(--editor-bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2.5px rgba(0,0,0,.14), 0 0 0 0.5px rgba(0,0,0,.05);
+}
+:is([data-theme="dim"], [data-theme="nord"], [data-theme="forest"],
+    [data-theme="midnight"], [data-theme="dark"]) .header-view-tools .toggle-group button.active {
+  background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+  box-shadow: inset 0 0.5px 0 rgba(255,255,255,.1), 0 1px 2px rgba(0,0,0,.3);
+}
+
+/* Narrow windows: drop the text labels, keep icons */
+@media (max-width: 1100px) {
+  .header-view-tools .toggle-group button { font-size: 0; gap: 0; padding: 0 9px; }
+  .header-view-tools .ai-toolbar-btn span { display: none; }
+  .header-view-tools .ai-toolbar-btn { padding: 0 8px; }
+}
