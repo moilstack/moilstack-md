@@ -7148,3 +7148,26 @@ body.platform-darwin #app-header { --hdr-pad: 78px; }
 .app-header__left .app-header__folder-wrap { min-width: 0; }
 .app-header__left .app-header__folder-path { max-width: 100%; overflow: hidden; }
 body:has(.left-sidebar--hidden) .app-header__left { width: auto; }
+
+/* Roomier toolbar: narrower search, larger buttons */
+#app-header { height: 52px; }
+.header-search-wrap { width: min(220px, 100%); }
+.header-search { height: 30px; }
+.tb-capsule { padding: 3px; gap: 2px; }
+.tb-capsule :is(.icon-btn, .icon-btn--lg, .sidebar-toggle-btn, #theme-toggle, .header-settings-btn) {
+  width: 36px;
+  height: 30px;
+}
+.tb-capsule .icon-btn svg { width: 18px; height: 18px; }
+.tb-capsule :is(.sidebar-toggle-btn, #theme-toggle, .header-settings-btn) svg { width: 17px; height: 17px; }
+.header-view-tools { gap: 10px; }
+.header-view-tools .ai-toolbar-btn { height: 34px; padding: 0 14px 0 12px; font-size: 13px; }
+.header-view-tools .ai-toolbar-btn svg { width: 16px; height: 16px; }
+.header-view-tools .toggle-group { padding: 3px; }
+.header-view-tools .toggle-group button { height: 28px; padding: 0 14px; font-size: 13px; gap: 6px; }
+.header-view-tools .toggle-group button svg { width: 13px; height: 13px; }
+.app-header__right { gap: 12px; }
+@media (max-width: 1100px) {
+  .header-view-tools .toggle-group button { font-size: 0; gap: 0; padding: 0 11px; }
+  .header-view-tools .ai-toolbar-btn { padding: 0 10px; }
+}

@@ -128,7 +128,7 @@ if (!gotLock) {
       // them inset over our custom title bar); other platforms stay fully
       // frameless and use the custom min/max/close buttons instead.
       ...(process.platform === 'darwin'
-        ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 12, y: 14 } }
+        ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 19 } }
         : { frame: false }),
       // Matches the dark theme's --bg so there's no white flash before the
       // page paints. The window itself stays hidden until the renderer
