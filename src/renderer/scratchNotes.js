@@ -19,6 +19,7 @@ const ScratchNotes = (() => {
   const PREVIEW_CHARS = 600
   const SAVE_DELAY = 400
 
+  let _tools
   let _notes = []
   let _loaded = false
   let _editingId = null
@@ -255,16 +256,28 @@ const ScratchNotes = (() => {
         <div class="scratch-view__header">
           <h1 class="scratch-view__title">Scratchpad</h1>
           <span class="scratch-view__hint">Quick notes, kept automatically — never saved to your folders</span>
-          <span class="scratch-view__spacer"></span>
-          <button type="button" class="btn btn-outline btn-sm scratch-paste">Paste as note</button>
-          <button type="button" class="btn btn-primary btn-sm scratch-new">+ New note</button>
         </div>
         <div class="scratch-grid"></div>
       </div>`
     document.querySelector('.main-content').append(_view)
 
-    _view.querySelector('.scratch-new').addEventListener('click', () => _edit(_newNote().id))
-    _view.querySelector('.scratch-paste').addEventListener('click', _pasteAsNote)
+    // New / Paste live in the unified header toolbar (shown only while the
+    // Scratchpad is open — see .header-scratch-tools in styles.css)
+    _tools = document.createElement('div')
+    _tools.className = 'header-scratch-tools'
+    _tools.innerHTML = `
+      <button type="button" class="header-pill-btn header-pill-btn--primary scratch-new" title="New note">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New note</span>
+      </button>
+      <button type="button" class="header-pill-btn scratch-paste" title="Paste clipboard as a new note">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
+        <span>Paste as note</span>
+      </button>`
+    ;(document.querySelector('.app-header__doc') || _view.querySelector('.scratch-view__header')).append(_tools)
+
+    _tools.querySelector('.scratch-new').addEventListener('click', () => _edit(_newNote().id))
+    _tools.querySelector('.scratch-paste').addEventListener('click', _pasteAsNote)
     _view.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return
       e.preventDefault()
@@ -512,7 +525,7 @@ const ScratchNotes = (() => {
     if (typeof WelcomeScreen !== 'undefined') WelcomeScreen.hideWelcomeScreen()
     _render()
     _view.classList.remove('hidden')
-    if (!_expandedId && !_view.contains(document.activeElement)) _view.querySelector('.scratch-new').focus()
+    if (!_expandedId && !_view.contains(document.activeElement)) _tools.querySelector('.scratch-new').focus()
   }
 
   function close() {
