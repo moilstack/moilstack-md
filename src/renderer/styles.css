@@ -7171,3 +7171,27 @@ body:has(.left-sidebar--hidden) .app-header__left { width: auto; }
   .header-view-tools .toggle-group button { font-size: 0; gap: 0; padding: 0 11px; }
   .header-view-tools .ai-toolbar-btn { padding: 0 10px; }
 }
+
+/* Search as a toolbar button (opens the search dialog), before AI */
+.header-view-tools__doc { display: flex; align-items: center; gap: 10px; }
+.header-search-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0.5px solid color-mix(in srgb, var(--text-primary) 13%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 120ms ease, color 120ms ease;
+}
+.header-search-btn:hover {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  color: var(--text-primary);
+}
+.header-search-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.header-search-btn svg { width: 17px; height: 17px; }

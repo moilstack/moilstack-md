@@ -41,7 +41,7 @@
     tip.classList.remove('toolbar-tooltip--visible')
   }
 
-  const target = e => e.target.closest?.('#app-header :is(.header-doc-tools, .tb-capsule) button')
+  const target = e => e.target.closest?.('#app-header :is(.header-view-tools, .header-doc-tools, .tb-capsule) button')
 
   toolbar.addEventListener('mouseover', e => { const b = target(e); if (b && b !== current) { hide(); show(b) } })
   toolbar.addEventListener('mouseout',  e => { if (current && !current.contains(e.relatedTarget)) hide() })

@@ -154,25 +154,19 @@
 
     <!-- Center: global search -->
     <div class="app-header__center">
-      <div class="header-search-wrap">
-        <label class="header-search" for="header-search-input">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-               xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <input id="header-search-input" class="header-search__input"
-                 type="search" placeholder="Search files…" autocomplete="off" spellcheck="false"/>
-          <kbd class="header-search__kbd" id="header-search-kbd">Ctrl+Shift+F</kbd>
-        </label>
-      </div>
     </div>
 
     <!-- Right: theme toggle + settings (rightmost) -->
     <div class="app-header__right">
 
-      <div class="header-doc-tools header-view-tools">
+      <div class="header-view-tools">
+        <button id="btn-header-search" class="header-search-btn" type="button" title="Search files (⌘⇧F)" aria-label="Search files">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+            <line x1="20" y1="20" x2="16.2" y2="16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="header-doc-tools header-view-tools__doc">
           <button class="ai-toolbar-btn" id="btn-ai-actions" type="button"
                   title="AI actions for this document" aria-haspopup="menu" aria-expanded="false">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
@@ -212,6 +206,7 @@
               Split
             </button>
           </div>
+        </div>
 
       </div>
 

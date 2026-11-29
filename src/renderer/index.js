@@ -754,8 +754,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (window.electronAPI?.platform === 'darwin') {
     _wcContainer?.remove();
     document.body.classList.add('platform-darwin');
-    const _kbd = document.getElementById('header-search-kbd');
-    if (_kbd) _kbd.textContent = '⌘⇧F';
   }
   if (window.electronAPI?.translucent) document.body.classList.add('translucent');
 
