@@ -7144,6 +7144,7 @@ body.translucent .topbar-actions.tb-capsule {
 body.platform-darwin #app-header { --hdr-pad: 78px; }
 .app-header__left {
   width: max(0px, calc(var(--sidebar-width) + 2px - var(--hdr-pad)));
-  overflow: hidden;
 }
-body:has(.left-sidebar--hidden) .app-header__left { width: auto; overflow: visible; }
+.app-header__left .app-header__folder-wrap { min-width: 0; }
+.app-header__left .app-header__folder-path { max-width: 100%; overflow: hidden; }
+body:has(.left-sidebar--hidden) .app-header__left { width: auto; }
