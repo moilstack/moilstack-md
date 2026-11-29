@@ -7195,3 +7195,9 @@ body:has(.left-sidebar--hidden) .app-header__left { width: auto; }
 }
 .header-search-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .header-search-btn svg { width: 17px; height: 17px; }
+
+/* Welcome screen / Scratchpad: drop the document tools entirely (not just
+   hide them) so Search sits next to the app buttons instead of floating
+   alone in the middle of the header. */
+body:has(#welcome-screen:not(.hidden)) .header-doc-tools,
+body:has(.scratch-view:not(.hidden)) .header-doc-tools { display: none; }
