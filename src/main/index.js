@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, screen } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, screen, nativeTheme } = require('electron')
 const path = require('path')
 const fs   = require('fs')
 const os   = require('os')
@@ -136,7 +136,7 @@ if (!gotLock) {
       // in ipc.js) — 'ready-to-show' alone only guarantees a first paint,
       // not that theme/sidebar-state/folder-listing JS has run, so relying
       // on it left a brief flash of half-initialised UI.
-      backgroundColor: TRANSLUCENT ? '#00000000' : '#282c34',
+      backgroundColor: TRANSLUCENT ? '#00000000' : (nativeTheme.shouldUseDarkColors ? '#282c34' : '#ffffff'),
       ...(process.platform === 'darwin' ? { vibrancy: 'sidebar', visualEffectState: 'followWindow' } : {}),
       ...(TRANSLUCENT && process.platform === 'win32' ? { backgroundMaterial: 'mica' } : {}),
       show: false,

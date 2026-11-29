@@ -167,7 +167,9 @@ const ThemeManager = (() => {
   window.addEventListener('blur', () => closeMenu());
 
   function applyStoredTheme() {
-    const saved = localStorage.getItem('theme') || 'dark';
+    // Read what themeInit.js applied (saved choice, or the system setting
+    // on first launch) so the two never disagree
+    const saved = localStorage.getItem('theme') || _html.getAttribute('data-theme');
     const theme = LABELS[saved] ? saved : 'dark';
     _html.setAttribute('data-theme', theme);
     window.electronAPI?.setAppearance?.(DARK_THEMES.has(theme));

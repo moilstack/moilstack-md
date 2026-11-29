@@ -7,7 +7,9 @@
  * toggle button's label/icon once the DOM for those exists.
  */
 (function () {
-  var saved = localStorage.getItem('theme') || 'dark';
+  // First launch (nothing saved): follow the system Light/Dark setting
+  var saved = localStorage.getItem('theme') ||
+    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.setAttribute('data-theme', saved);
   // Saved Explorer width (set by dragging the divider — sidebarManager.js)
   var sidebarWidth = parseInt(localStorage.getItem('sidebarWidth') || '', 10);
