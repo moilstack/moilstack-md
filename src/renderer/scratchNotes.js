@@ -267,7 +267,7 @@ const ScratchNotes = (() => {
     _tools = document.createElement('div')
     _tools.className = 'header-scratch-tools'
     _tools.innerHTML = `
-      <button type="button" class="header-pill-btn header-pill-btn--primary scratch-new" title="New note">
+      <button type="button" class="header-pill-btn scratch-new" title="New note">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         <span>New note</span>
       </button>
