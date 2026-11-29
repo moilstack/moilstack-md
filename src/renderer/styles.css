@@ -7137,3 +7137,13 @@ body.translucent .topbar-actions.tb-capsule {
   .header-view-tools .ai-toolbar-btn span { display: none; }
   .header-view-tools .ai-toolbar-btn { padding: 0 8px; }
 }
+
+/* Keep the left header column exactly over the sidebar so the document
+   tools always start in the content area, like Notes/Finder. */
+#app-header { --hdr-pad: 14px; }
+body.platform-darwin #app-header { --hdr-pad: 78px; }
+.app-header__left {
+  width: max(0px, calc(var(--sidebar-width) + 2px - var(--hdr-pad)));
+  overflow: hidden;
+}
+body:has(.left-sidebar--hidden) .app-header__left { width: auto; overflow: visible; }
