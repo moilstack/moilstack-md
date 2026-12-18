@@ -441,6 +441,12 @@ const InShort = (() => {
     return reply
   }
 
+  /** The stored summary of a file, if it still matches `text`; plain text or null. */
+  function cached(path, text) {
+    const hit = _cache.get(path)
+    return _fresh(hit, _hash(_body(text))) ? hit.text.replace(/\*\*/g, '') : null
+  }
+
   /** Put a summary into an element safely: only **bold** is honoured, no HTML. */
   function renderSummary(el, text) {
     el.replaceChildren()
@@ -454,5 +460,5 @@ const InShort = (() => {
     })
   }
 
-  return { init, applySetting, isEnabled, findSecrets, confirmIfSecrets, summarize, renderSummary, hash: _hash, hasModel: _hasModel }
+  return { init, applySetting, isEnabled, findSecrets, confirmIfSecrets, summarize, cached, renderSummary, hash: _hash, hasModel: _hasModel }
 })()

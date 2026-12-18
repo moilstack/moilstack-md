@@ -172,6 +172,7 @@ const FileOperations = (() => {
 
       // Keep the open document pointing at its new location
       const newPath = result.newPath;
+      StorageManager.moveFolderPaths(folderPath, newPath);
       const p = currentFile?.path;
       if (p && (p.startsWith(folderPath + '/') || p.startsWith(folderPath + '\\'))) {
         currentFile.path = newPath + p.slice(folderPath.length);
@@ -192,6 +193,8 @@ const FileOperations = (() => {
 
   // New Folder button in sidebar header — disabled in Root folder only mode,
   // since that view doesn't show sub-folders (see FileTreeManager.updateFolderToolbarButtons).
+  document.getElementById('btn-organize')?.addEventListener('click', () => OrganizeFolder.show());
+
   document.getElementById('btn-new-folder')?.addEventListener('click', () => {
     const rootOnly = (localStorage.getItem('explorerMode') || 'multi-level') === 'root-only';
     if (rootOnly) return;

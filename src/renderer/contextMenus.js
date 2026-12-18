@@ -193,6 +193,8 @@ const ContextMenus = (() => {
         FileOperations.showNewFileInput(folderPath);
       } else if (action === 'new-subfolder') {
         FileOperations.promptNewFolder(folderPath);
+      } else if (action === 'organize') {
+        OrganizeFolder.show(folderPath);
       } else if (action === 'rename-folder') {
         FileOperations.promptRenameFolder(folderPath);
       } else if (action === 'delete-folder') {

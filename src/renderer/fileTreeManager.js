@@ -220,6 +220,14 @@ const FileTreeManager = (() => {
         : 'New Folder';
     }
 
+    const organizeBtn = document.getElementById('btn-organize');
+    if (organizeBtn) {
+      organizeBtn.disabled = rootOnly;
+      organizeBtn.title = rootOnly
+        ? 'Organize with AI (unavailable in Root folder only mode)'
+        : 'Organize with AI…';
+    }
+
     const collapseAllBtn = document.getElementById('btn-collapse-all');
     if (collapseAllBtn) {
       collapseAllBtn.disabled = rootOnly;

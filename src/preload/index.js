@@ -33,6 +33,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Rename a folder in place → { ok, newPath } | { ok: false, error }
   renameFolder: (folderPath, newName) => ipcRenderer.invoke('folder:rename', folderPath, newName),
 
+  // Move a folder and everything in it to a new path (never overwrites)
+  moveFolder: (oldPath, newPath) => ipcRenderer.invoke('folder:move', oldPath, newPath),
+
   // Whether a folder is empty on disk (any file type counts) → { empty } | { error }
   isFolderEmpty: (folderPath) => ipcRenderer.invoke('folder:is-empty', folderPath),
 

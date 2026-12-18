@@ -349,6 +349,16 @@
             </svg>
           </button>
 
+          <!-- Organize button -->
+          <button class="icon-btn" title="Organize with AI…" id="btn-organize">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
+                 xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M13.5 7V5a1 1 0 0 0-1-1H7.293l-.707-1.207a1 1 0 0 0-.707-.293H2.5a1 1 0 0 0-1 1V11a1 1 0 0 0 1 1H7"
+                    stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8L11 8Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
           <!-- Collapse All button -->
           <button class="icon-btn" title="Collapse All" id="btn-collapse-all">
             <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
@@ -920,6 +930,14 @@
       New Sub-folder
     </button>
     <div class="file-ctx-divider"></div>
+    <button class="file-ctx-item" data-folder-action="organize" title="Suggest better folders for the files in here">
+      <svg width="13" height="13" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+        <path d="M13.5 7V5a1 1 0 0 0-1-1H7.293l-.707-1.207a1 1 0 0 0-.707-.293H2.5a1 1 0 0 0-1 1V11a1 1 0 0 0 1 1H7"
+                    stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8L11 8Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+      </svg>
+      Organize with AI…
+    </button>
     <button class="file-ctx-item" data-folder-action="rename-folder">
       <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
         <path d="M9.5 2.5l2 2-6.5 6.5H3V9l6.5-6.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
@@ -1644,6 +1662,7 @@
   <script src="aiService.js"></script>
   <script src="inShort.js"></script>
   <script src="suggestFolder.js"></script>
+  <script src="organizeFolder.js"></script>
   <script src="identifyTasks.js"></script>
   <script src="whatsNew.js"></script>
   <script src="scratchNotes.js"></script>
