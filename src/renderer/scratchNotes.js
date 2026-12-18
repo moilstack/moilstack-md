@@ -3,7 +3,7 @@
  *
  * Clicking "Scratchpad" in Recent Files opens a view over the editor with
  * one card per note: a title (the first line) and a few rendered lines.
- * Clicking a card expands it full-width with Copy, Copy as Markdown, Edit,
+ * Clicking a card opens it in place of the grid with Copy, Copy as Markdown, Edit,
  * Save as file…, Pin and Delete. Edit loads the note into the normal
  * untitled editor buffer, so every editor feature works on it; typing there
  * keeps the note up to date.
@@ -25,7 +25,7 @@ const ScratchNotes = (() => {
   let _editingId = null
   let _expandedId = null
   let _view = null
-  let _modal = null              // full-note dialog over the grid
+  let _noteView = null              // full note, shown in place of the grid
   let _bar = null                // bar above the editor while a note is being edited
   let _saveTimer = null
   let _inputTimer = null
@@ -130,7 +130,7 @@ const ScratchNotes = (() => {
       <button type="button" class="scratch-btn" data-bar="save" title="Save this note as a file in a folder">Save as file…</button>
       <button type="button" class="scratch-btn scratch-btn--primary" data-bar="done" title="Back to the Scratchpad">Done</button>`
     document.getElementById('editorArea')?.before(_bar)
-    // Back to the grid (not the note dialog), with the note's card highlighted
+    // Back to the grid (not the open note), with the note's card highlighted
     const back = () => { const id = _editingId; open().then(() => _flash(id)) }
     _bar.querySelector('.scratch-bar__back').addEventListener('click', back)
     _bar.querySelector('[data-bar="done"]').addEventListener('click', back)
@@ -190,6 +190,7 @@ const ScratchNotes = (() => {
     try { text = await navigator.clipboard.readText() } catch { /* not allowed */ }
     if (!text.trim()) { StatusBar.showToast('The clipboard has no text to paste.'); return }
     const n = _newNote(text)
+    _expandedId = null                   // back to the grid, where the new card is
     _render()
     _flash(n.id)
     StatusBar.showToast('Pasted as a new note.')
@@ -282,7 +283,7 @@ const ScratchNotes = (() => {
     _view.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return
       e.preventDefault()
-      if (_expandedId) _closeModal(); else close()
+      if (_expandedId) _closeNote(); else close()
     })
 
     const grid = _view.querySelector('.scratch-grid')
@@ -300,49 +301,42 @@ const ScratchNotes = (() => {
         }
         return
       }
-      if (!e.target.closest('a, .code-copy-btn')) _openModal(card.dataset.id)
+      if (!e.target.closest('a, .code-copy-btn')) _openNote(card.dataset.id)
     })
     grid.addEventListener('keydown', e => {
       if ((e.key !== 'Enter' && e.key !== ' ') || e.target.tagName === 'BUTTON') return
       const card = e.target.closest('[data-id]')
-      if (card) { e.preventDefault(); _openModal(card.dataset.id) }
+      if (card) { e.preventDefault(); _openNote(card.dataset.id) }
     })
 
-    // ── Note modal: the full note over a dimmed grid ──
-    _modal = document.createElement('div')
-    _modal.className = 'scratch-modal hidden'
-    _modal.innerHTML = '<div class="scratch-modal__panel" role="dialog" aria-modal="true" tabindex="-1"></div>'
-    _view.after(_modal)
-    _modal.addEventListener('mousedown', e => { if (e.target === _modal) _closeModal() })
-    _modal.addEventListener('click', e => {
+    // ── Open note: fills the content area in place of the grid ──
+    _noteView = document.createElement('div')
+    _noteView.className = 'scratch-note hidden'
+    _noteView.innerHTML = '<div class="scratch-note__panel" role="region" tabindex="-1"></div>'
+    _view.after(_noteView)
+    _noteView.addEventListener('click', e => {
       const btn = e.target.closest('[data-act]')
       const n = _byId(_expandedId)
       if (!btn || !n) return
       const act = btn.dataset.act
       if (act === 'copy') _copy(n, false)
       else if (act === 'copy-md') _copy(n, true)
-      else if (act === 'edit') { _closeModal(false); _edit(n.id) }
+      else if (act === 'edit') { _closeNote(false); _edit(n.id) }
       else if (act === 'save') _saveAsFile(n)
       else if (act === 'pin') { n.pinned = !n.pinned; _saveNow(); _render() }
-      else if (act === 'delete') { _closeModal(false); _delete(n) }
-      else if (act === 'collapse') _closeModal()
+      else if (act === 'delete') { _closeNote(false); _delete(n) }
+      else if (act === 'collapse') _closeNote()
       else if (act === 'short') _summarize(n, { force: !!_short(n) })
       else if (act === 'prev') _step(-1)
       else if (act === 'next') _step(1)
     })
-    _modal.addEventListener('dblclick', e => {
-      if (e.target.closest('.scratch-modal__body') && !e.target.closest('a, button')) { const id = _expandedId; _closeModal(false); _edit(id) }
+    _noteView.addEventListener('dblclick', e => {
+      if (e.target.closest('.scratch-note__body') && !e.target.closest('a, button')) { const id = _expandedId; _closeNote(false); _edit(id) }
     })
-    _modal.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); _closeModal() }
+    _noteView.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); _closeNote() }
       else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input, textarea, [contenteditable]')) {
         e.preventDefault(); _step(e.key === 'ArrowLeft' ? -1 : 1)
-      } else if (e.key === 'Tab') {             // keep focus inside the dialog
-        const f = [..._modal.querySelectorAll('button, a[href]')]
-        if (!f.length) return
-        const first = f[0], last = f[f.length - 1]
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
       }
     })
   }
@@ -391,13 +385,13 @@ const ScratchNotes = (() => {
     return [..._notes].sort((a, b) => (b.pinned - a.pinned) || (b.updated - a.updated))
   }
 
-  function _openModal(id) {
+  function _openNote(id) {
     if (!_byId(id)) return
     _expandedId = id
     _render()
   }
 
-  function _closeModal(restoreFocus = true) {
+  function _closeNote(restoreFocus = true) {
     const id = _expandedId
     _expandedId = null
     _render()
@@ -408,7 +402,7 @@ const ScratchNotes = (() => {
     const list = _sorted()
     const i = list.findIndex(n => n.id === _expandedId)
     const next = list[i + dir]
-    if (next) _openModal(next.id)
+    if (next) _openNote(next.id)
   }
 
   const PIN_SVG = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6 6 2ZM8 8.5V14" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>`
@@ -421,7 +415,6 @@ const ScratchNotes = (() => {
     pin:   _svg('<path d="M9 3h6l-1 6 3 3H7l3-3-1-6ZM12 12v9"/>'),
     trash: _svg('<path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
     edit:  _svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>'),
-    close: _svg('<path d="M6 6l12 12M18 6 6 18"/>'),
     spark: _svg('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>'),
     prev:  _svg('<path d="m15 6-6 6 6 6"/>'),
     next:  _svg('<path d="m9 6 6 6-6 6"/>'),
@@ -455,10 +448,12 @@ const ScratchNotes = (() => {
       </article>`
   }
 
-  function _modalHTML(n, i, total) {
+  function _noteHTML(n, i, total) {
     return `
-      <header class="scratch-modal__head">
-        <h2 class="scratch-modal__title" id="scratch-modal-title">${_esc(_title(n.text))}</h2>${_badges(n)}
+      <header class="scratch-note__head">
+        <button type="button" class="scratch-bar__back" data-act="collapse" title="Back to the Scratchpad (Esc)">${ICON.prev}Scratchpad</button>
+        <span class="scratch-bar__sep">/</span>
+        <h2 class="scratch-note__title" id="scratch-note-title">${_esc(_title(n.text))}</h2>${_badges(n)}
         <span class="scratch-view__spacer"></span>
         <div class="scratch-card__actions">
           <div class="scratch-tools" role="toolbar" aria-label="Note actions">
@@ -471,20 +466,21 @@ const ScratchNotes = (() => {
             ${_tool('delete', 'Delete note', ICON.trash, false, 'scratch-tool--danger')}
           </div>
           <button type="button" class="scratch-btn scratch-btn--primary" data-act="edit" title="Open in the editor (or double-click the note)">${ICON.edit}<span>Edit</span></button>
-          ${_tool('collapse', 'Close (Esc)', ICON.close)}
         </div>
       </header>
+      <div class="scratch-note__scroll">
       ${_busy.has(n.id) || _short(n) ? `
-      <div class="in-short scratch-modal__short${_busy.has(n.id) ? ' in-short--loading' : ''}" role="note">
+      <div class="in-short scratch-note__short${_busy.has(n.id) ? ' in-short--loading' : ''}" role="note">
         <div class="in-short__head"><span class="in-short__icon" aria-hidden="true">✨</span><span class="in-short__title">In short</span></div>
         <div class="in-short__body" data-summary="${n.id}">${_busy.has(n.id) ? '<span class="in-short__shimmer"></span><span class="in-short__shimmer in-short__shimmer--short"></span>' : ''}</div>
       </div>` : ''}
-      <div class="scratch-modal__body preview-content">${n.text.trim() ? _md(n.text) : '<p class="scratch-card__empty">Empty note — click Edit to write.</p>'}</div>
-      <footer class="scratch-modal__foot">
+      <div class="scratch-note__body preview-content">${n.text.trim() ? _md(n.text) : '<p class="scratch-card__empty">Empty note — click Edit to write.</p>'}</div>
+      </div>
+      <footer class="scratch-note__foot">
         <span>Updated ${_ago(n.updated)}</span>
         <span class="scratch-view__spacer"></span>
         ${_tool('prev', 'Previous note (←)', ICON.prev, false, i <= 0 ? 'is-disabled' : '')}
-        <span class="scratch-modal__count">${i + 1} / ${total}</span>
+        <span class="scratch-note__count">${i + 1} / ${total}</span>
         ${_tool('next', 'Next note (→)', ICON.next, false, i >= total - 1 ? 'is-disabled' : '')}
       </footer>`
   }
@@ -505,13 +501,13 @@ const ScratchNotes = (() => {
     })
     fill(grid)
     const i = sorted.findIndex(n => n.id === _expandedId)
-    if (i < 0) { _expandedId = null; _modal.classList.add('hidden'); _view.inert = false; return }
-    const panel = _modal.firstElementChild
-    const wasOpen = !_modal.classList.contains('hidden')
-    panel.innerHTML = _modalHTML(sorted[i], i, sorted.length)
-    panel.setAttribute('aria-labelledby', 'scratch-modal-title')
+    if (i < 0) { _expandedId = null; _noteView.classList.add('hidden'); _view.inert = false; return }
+    const panel = _noteView.firstElementChild
+    const wasOpen = !_noteView.classList.contains('hidden')
+    panel.innerHTML = _noteHTML(sorted[i], i, sorted.length)
+    panel.setAttribute('aria-labelledby', 'scratch-note-title')
     fill(panel)
-    _modal.classList.remove('hidden')
+    _noteView.classList.remove('hidden')
     _view.inert = true
     if (!wasOpen || !panel.contains(document.activeElement)) panel.focus()
   }
@@ -530,7 +526,7 @@ const ScratchNotes = (() => {
   }
 
   function close() {
-    if (_expandedId) { _expandedId = null; _modal?.classList.add('hidden'); if (_view) _view.inert = false }
+    if (_expandedId) { _expandedId = null; _noteView?.classList.add('hidden'); if (_view) _view.inert = false }
     _view?.classList.add('hidden')
     _updateBar()
   }
