@@ -1109,7 +1109,6 @@ body.platform-darwin #app-header {
   height: 42px;
   min-height: 42px;
   padding: 0 12px;
-  border-bottom: 1px solid var(--divider);
   flex-shrink: 0;
 }
 
@@ -1510,7 +1509,6 @@ body.platform-darwin #app-header {
 
 .file-list-section-header--files {
   margin-top: 4px;
-  border-top: 1px solid var(--divider);
   padding-top: 10px;
 }
 
