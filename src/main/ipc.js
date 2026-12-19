@@ -292,6 +292,11 @@ function _extractTags(content) {
 function registerIpcHandlers() {
 
   // Sync IPC: renderer reads app version during preload initialisation
+  // Keep the native appearance (and so the vibrancy material behind the
+  // translucent sidebar) in step with the app theme, not the OS setting.
+  ipcMain.on('theme:set-appearance', (_e, dark) => {
+    require('electron').nativeTheme.themeSource = dark ? 'dark' : 'light'
+  })
   ipcMain.on('app:get-version', (event) => { event.returnValue = app.getVersion() })
 
   // Release notes for one version, from the bundled CHANGELOG.md:
@@ -408,20 +413,28 @@ function registerIpcHandlers() {
    * Returns { entries: TreeNode[] } or null on error.
    */
   ipcMain.handle('folder:read', async (_event, folderPath, options = {}) => {
-    const { rootOnly = false, withMeta = false } = options
+    const { rootOnly = false, withMeta = false, withOther = false } = options
 
     async function readEntries(dirPath, depth) {
       try {
         const raw = await fs.readdir(dirPath, { withFileTypes: true })
         const entries = []
+        // withOther: count what the Explorer doesn't list (images, PDFs, deeper
+        // folders …), so a folder holding only those isn't taken for empty
+        entries.other = 0
         for (const e of raw) {
-          if (e.name.startsWith('.')) continue
+          if (e.name.startsWith('.')) {
+            if (!_FOLDER_JUNK.has(e.name)) entries.other++
+            continue
+          }
           const fullPath = path.join(dirPath, e.name)
           if (!rootOnly && e.isDirectory() && depth < 4) {
             const children = await readEntries(fullPath, depth + 1)
             // A folder's modified time is that of its newest file, at any depth.
             const modified = children.reduce((m, c) => Math.max(m, c.modified || 0), 0)
-            entries.push({ type: 'folder', name: e.name, path: fullPath, children, modified })
+            const folder = { type: 'folder', name: e.name, path: fullPath, children, modified }
+            if (withOther) folder.other = children.other
+            entries.push(folder)
           } else if (e.isFile() && /\.(md|markdown|txt)$/i.test(e.name)) {
             const node = { type: 'file', name: e.name, path: fullPath }
             try {
@@ -446,6 +459,8 @@ function registerIpcHandlers() {
               } catch { /* skip meta on unreadable file */ }
             }
             entries.push(node)
+          } else if (!_FOLDER_JUNK.has(e.name)) {
+            entries.other++
           }
         }
         entries.sort((a, b) => {
@@ -457,7 +472,7 @@ function registerIpcHandlers() {
         })
         return entries
       } catch {
-        return []
+        return Object.assign([], { other: 1 })    // unreadable: don't call it empty
       }
     }
     try {
@@ -507,6 +522,27 @@ function registerIpcHandlers() {
         } catch { /* target is free */ }
       }
       await fs.rename(oldPath, newPath)
+      await _carryFolderData(oldPath, newPath)
+      return { ok: true, newPath }
+    } catch (err) {
+      return { ok: false, error: err.message }
+    }
+  })
+
+  /**
+   * folder:move — move a folder, with everything in it, to a new path (a new
+   * name, a new parent or both). The new parent must exist. Never overwrites.
+   * Returns { ok: true, newPath } or { ok: false, error }.
+   */
+  ipcMain.handle('folder:move', async (_event, oldPath, newPath) => {
+    try {
+      if (newPath === oldPath) return { ok: true, newPath }
+      try {
+        await fs.access(newPath)
+        return { ok: false, error: `"${path.basename(newPath)}" already exists.` }
+      } catch { /* target is free */ }
+      await fs.rename(oldPath, newPath)
+      await _carryFolderData(oldPath, newPath)
       return { ok: true, newPath }
     } catch (err) {
       return { ok: false, error: err.message }
@@ -750,6 +786,7 @@ function registerIpcHandlers() {
         return { ok: false, error: `"${fileName}" already exists in the target folder.` }
       } catch { /* target is free */ }
       await fs.rename(filePath, newPath)
+      await _carryFileData(filePath, newPath)
       return { ok: true, newPath }
     } catch (err) {
       if (err.code === 'EEXIST') return { ok: false, error: 'A file with that name already exists in the target folder.' }
@@ -1155,6 +1192,69 @@ function registerIpcHandlers() {
     return `${m[1]}T${m[2]}:${m[3]}:${m[4]}.${m[5]}Z`
   }
 
+  /**
+   * After a file moves to another folder, keep what the app stores by path:
+   * its pin, its label and its version history. Never fails the move.
+   */
+  async function _carryFileData(oldPath, newPath) {
+    try {
+      const pins = await _readPinsMap()
+      let changed = false
+      for (const [folder, list] of Object.entries(pins)) {
+        if (!list.includes(oldPath)) continue
+        const inside = newPath.startsWith(folder.replace(/[\\/]+$/, '') + path.sep)
+        pins[folder] = list.flatMap(p => p !== oldPath ? [p] : inside ? [newPath] : [])
+        if (!pins[folder].length) delete pins[folder]
+        changed = true
+      }
+      if (changed) await _writePinsMap(pins)
+
+      const labels = await _readLabelsMap()
+      if (labels[oldPath]) {
+        labels[newPath] = labels[oldPath]
+        delete labels[oldPath]
+        await _writeLabelsMap(labels)
+      }
+
+      const from = _backupDir(oldPath), to = _backupDir(newPath)
+      const ext = path.extname(oldPath) || '.md', base = path.basename(oldPath, ext)
+      const mine = (await fs.readdir(from).catch(() => []))
+        .filter(f => f.startsWith(base + '_') && f.endsWith(ext) && _parseBackupFilename(f, base, ext))
+      if (mine.length) await fs.mkdir(to, { recursive: true })
+      for (const f of mine) await fs.rename(path.join(from, f), path.join(to, f))
+    } catch (err) {
+      console.warn('[file:move] could not carry over pins, label or history:', err.message)
+    }
+  }
+
+  /** The same for a whole folder that was renamed or moved. */
+  async function _carryFolderData(oldDir, newDir) {
+    const remap = p => p === oldDir || p.startsWith(oldDir + path.sep) ? newDir + p.slice(oldDir.length) : p
+    try {
+      const pins = await _readPinsMap()
+      const newPins = Object.fromEntries(Object.entries(pins).map(([dir, list]) => [remap(dir), list.map(remap)]))
+      if (JSON.stringify(newPins) !== JSON.stringify(pins)) await _writePinsMap(newPins)
+
+      const labels = await _readLabelsMap()
+      const newLabels = Object.fromEntries(Object.entries(labels).map(([p, label]) => [remap(p), label]))
+      if (JSON.stringify(newLabels) !== JSON.stringify(labels)) await _writeLabelsMap(newLabels)
+
+      // Version history is stored per folder path, so each sub-folder has its own
+      const walk = async dir => {
+        const from = _backupDir(path.join(oldDir + dir.slice(newDir.length), 'x')), to = _backupDir(path.join(dir, 'x'))
+        const files = await fs.readdir(from).catch(() => [])
+        if (files.length) await fs.mkdir(to, { recursive: true })
+        for (const f of files) await fs.rename(path.join(from, f), path.join(to, f))
+        for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+          if (e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules') await walk(path.join(dir, e.name))
+        }
+      }
+      await walk(newDir)
+    } catch (err) {
+      console.warn('[folder:move] could not carry over pins, labels or history:', err.message)
+    }
+  }
+
   ipcMain.handle('backup:write', async (_e, { filePath, content }) => {
     try {
       // An empty snapshot is never useful to restore — skip it rather than
@@ -1284,6 +1384,36 @@ function registerIpcHandlers() {
       return { ok: true }
     } catch (err) {
       if (err.code === 'ENOENT') return { ok: true }
+      return { ok: false, error: err.message }
+    }
+  })
+
+  /* ── Scratchpad notes ────────────────────────────────────────────────
+     All Scratchpad note cards in one JSON file next to the untitled draft:
+     <userData>/backups/scratch-notes.json → [{ id, text, updated, pinned }].
+     Written via a temp file + rename so a crash never leaves it half-written.
+     ──────────────────────────────────────────────────────────────── */
+  const NOTES_PATH = path.join(app.getPath('userData'), 'backups', 'scratch-notes.json')
+
+  ipcMain.handle('notes:read', async () => {
+    try {
+      const notes = JSON.parse(await fs.readFile(NOTES_PATH, 'utf8'))
+      return { ok: true, exists: true, notes: Array.isArray(notes) ? notes : [] }
+    } catch (err) {
+      if (err.code === 'ENOENT') return { ok: true, exists: false, notes: [] }
+      return { ok: false, exists: false, notes: [], error: err.message }
+    }
+  })
+
+  ipcMain.handle('notes:write', async (_e, notes) => {
+    try {
+      if (!Array.isArray(notes)) throw new Error('notes must be an array')
+      await fs.mkdir(path.dirname(NOTES_PATH), { recursive: true })
+      const tmp = NOTES_PATH + '.tmp'
+      await fs.writeFile(tmp, JSON.stringify(notes), 'utf8')
+      await fs.rename(tmp, NOTES_PATH)
+      return { ok: true }
+    } catch (err) {
       return { ok: false, error: err.message }
     }
   })

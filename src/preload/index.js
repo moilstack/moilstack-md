@@ -9,6 +9,8 @@ const { contextBridge, ipcRenderer } = require('electron')
  */
 contextBridge.exposeInMainWorld('electronAPI', {
   platform: process.platform,
+  translucent: process.argv.includes('--moil-translucent'),
+  setAppearance: (dark) => ipcRenderer.send('theme:set-appearance', !!dark),
   appVersion: require('electron').ipcRenderer.sendSync('app:get-version'),
 
   // This (or another) version's section of CHANGELOG.md → { ok, version, notes } | { ok: false, error }
@@ -30,6 +32,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Rename a folder in place → { ok, newPath } | { ok: false, error }
   renameFolder: (folderPath, newName) => ipcRenderer.invoke('folder:rename', folderPath, newName),
+
+  // Move a folder and everything in it to a new path (never overwrites)
+  moveFolder: (oldPath, newPath) => ipcRenderer.invoke('folder:move', oldPath, newPath),
 
   // Whether a folder is empty on disk (any file type counts) → { empty } | { error }
   isFolderEmpty: (folderPath) => ipcRenderer.invoke('folder:is-empty', folderPath),
@@ -85,6 +90,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // ── Untitled-buffer draft ──────────────────────────────────────────
   // Single file at <userData>/backups/untitled-draft.md — not localStorage.
+  // ── Scratchpad notes: <userData>/backups/scratch-notes.json ─────────
+  notes: {
+    read:  ()      => ipcRenderer.invoke('notes:read'),
+    write: (notes) => ipcRenderer.invoke('notes:write', notes),
+  },
+
   draft: {
     read:  ()        => ipcRenderer.invoke('draft:read'),
     write: (content) => ipcRenderer.invoke('draft:write', { content }),

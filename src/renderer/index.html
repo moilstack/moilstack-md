@@ -102,28 +102,116 @@
       </div>
     </div>
 
+    <!-- Document tools (unified toolbar) -->
+    <div class="app-header__doc">
+          <div class="topbar-actions header-doc-tools tb-capsule">
+            <button class="icon-btn icon-btn--lg" id="btn-save" title="Save file (Ctrl+S)" aria-label="Save file">
+              <svg width="18" height="18" viewBox="0 0 13 13" fill="none"
+                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="1" y="1" width="11" height="11" rx="1.5"
+                      stroke="currentColor" stroke-width="1.3"/>
+                <rect x="3.5" y="1" width="4" height="3.5" rx=".5"
+                      fill="currentColor" stroke="none"/>
+                <rect x="2.5" y="7" width="8" height="4" rx=".8"
+                      stroke="currentColor" stroke-width="1.2"/>
+              </svg>
+            </button>
+            <button class="icon-btn icon-btn--lg" id="btn-export" title="Export Markdown file" aria-label="Export Markdown file">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+                      stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="7 10 12 15 17 10"
+                          stroke="currentColor" stroke-width="2"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                <line x1="12" y1="15" x2="12" y2="3"
+                      stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button class="icon-btn icon-btn--lg" id="btn-focus-split" title="Focus mode: hide Explorer and switch to Split view" aria-label="Toggle focus mode" aria-pressed="false">
+              <!-- Expand-to-corners SVG 18×18 -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"
+                      stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button class="icon-btn icon-btn--lg" id="btn-toggle-preview-width" title="Use full width" aria-label="Full-width preview" aria-pressed="false">
+              <!-- Page icon: narrow text column (readable width) / full-width lines — swapped by aiConfig.js -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
+                   stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path class="pw-lines" d="M8 8v8M16 8v8M10 10h4M10 13h4"/>
+              </svg>
+            </button>
+          </div>
+
+    </div>
+
     <!-- Center: global search -->
     <div class="app-header__center">
-      <div class="header-search-wrap">
-        <label class="header-search" for="header-search-input">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
-               xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <input id="header-search-input" class="header-search__input"
-                 type="search" placeholder="Search files…" autocomplete="off" spellcheck="false"/>
-          <kbd class="header-search__kbd">Ctrl+Shift+F</kbd>
-        </label>
-      </div>
     </div>
 
     <!-- Right: theme toggle + settings (rightmost) -->
     <div class="app-header__right">
 
+      <div class="header-view-tools">
+        <button id="btn-header-search" class="header-search-btn" type="button" title="Search files (⌘⇧F)" aria-label="Search files">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+            <line x1="20" y1="20" x2="16.2" y2="16.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="header-doc-tools header-view-tools__doc">
+          <button class="ai-toolbar-btn" id="btn-ai-actions" type="button"
+                  title="AI actions for this document" aria-haspopup="menu" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+            <span>AI</span>
+          </button>
+
+          <div class="toggle-group">
+            <button id="editBtn" class="active" data-mode="edit" title="Edit mode (Ctrl+`)">
+              <!-- Pencil SVG 12×12 -->
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M8.5 1.5L10.5 3.5L4 10H2V8L8.5 1.5Z"
+                      stroke="currentColor" stroke-width="1.2"
+                      stroke-linejoin="round" stroke-linecap="round"/>
+              </svg>
+              Edit
+            </button>
+            <button id="previewBtn" data-mode="preview" title="Preview mode (Ctrl+`)">
+              <!-- Eye SVG 12×12 -->
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M1 6C1 6 3 2.5 6 2.5C9 2.5 11 6 11 6C11 6 9 9.5 6 9.5C3 9.5 1 6 1 6Z"
+                      stroke="currentColor" stroke-width="1.2"
+                      stroke-linejoin="round"/>
+                <circle cx="6" cy="6" r="1.5" stroke="currentColor" stroke-width="1.2"/>
+              </svg>
+              Preview
+            </button>
+            <button id="splitBtn" data-mode="split" title="Split mode (Ctrl+`)">
+              <!-- Split-columns SVG 12×12 -->
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
+                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="1" y="1.5" width="10" height="9" rx="1.2"
+                      stroke="currentColor" stroke-width="1.2"/>
+                <line x1="6" y1="1.5" x2="6" y2="10.5" stroke="currentColor" stroke-width="1.2"/>
+              </svg>
+              Split
+            </button>
+          </div>
+        </div>
+
+      </div>
+
       <!-- Sidebar toggle buttons -->
-      <div class="sidebar-toggles">
+      <div class="sidebar-toggles tb-capsule">
         <button id="btn-ideas" class="sidebar-toggle-btn tasks-pill hidden" title="Ideas" aria-label="Ideas">
           <!-- Lightbulb icon -->
           <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
@@ -162,29 +250,28 @@
                   stroke="currentColor" stroke-width="1.3"/>
           </svg>
         </button>
+        <button id="theme-toggle" title="Choose theme">
+          <svg id="theme-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+               xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+                  stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="theme-label">Dark</span>
+          <svg class="theme-toggle__caret" width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+            <path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="btnSettings" title="Settings" class="header-settings-btn header-settings-btn--icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+               xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                  stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </div>
-
-      <button id="theme-toggle" title="Choose theme">
-        <svg id="theme-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
-             xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
-                stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span id="theme-label">Dark</span>
-        <svg class="theme-toggle__caret" width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-          <path d="M2 3.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <button id="btnSettings" title="Settings" class="header-settings-btn header-settings-btn--icon">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
-             xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-                stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
 
       <!-- Window controls (custom title bar) -->
       <div class="window-controls" id="window-controls">
@@ -262,6 +349,16 @@
             </svg>
           </button>
 
+          <!-- Organize button -->
+          <button class="icon-btn" title="Organize with AI…" id="btn-organize">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
+                 xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M13.5 7V5a1 1 0 0 0-1-1H7.293l-.707-1.207a1 1 0 0 0-.707-.293H2.5a1 1 0 0 0-1 1V11a1 1 0 0 0 1 1H7"
+                    stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8L11 8Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
           <!-- Collapse All button -->
           <button class="icon-btn" title="Collapse All" id="btn-collapse-all">
             <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
@@ -307,11 +404,10 @@
         <!-- Open any file (Ctrl+O) — sits beside the header, not inside it -->
         <button class="icon-btn recents-open-btn" id="btn-recents-open-file" type="button"
                 title="Open File… (Ctrl+O)" aria-label="Open file">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3.5 1.5h6l3 3v10h-9z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M9.5 1.5v3h3" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M8 7.5v5M5.8 10.3 8 12.5l2.2-2.2" stroke="currentColor" stroke-width="1.2"
-                  stroke-linecap="round" stroke-linejoin="round"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+               stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7.5V6a2 2 0 0 1 2-2h3.6l2 2H17a2 2 0 0 1 2 2v1.5"/>
+            <path d="M3.6 10h16.8a1 1 0 0 1 .97 1.24l-1.6 6.5A2 2 0 0 1 17.83 19H5.2a2 2 0 0 1-1.95-1.56L2.6 11.2A1 1 0 0 1 3.6 10z"/>
           </svg>
         </button>
         </div>
@@ -397,96 +493,6 @@
 
       <section class="middle-section">
 
-        <!-- ── Editor Toolbar ─────────────────────────────────────── -->
-        <div class="editor-toolbar">
-
-          <!-- Right: Export + Save buttons + Edit/Preview toggle -->
-          <div class="topbar-actions">
-            <button class="icon-btn icon-btn--lg" id="btn-save" title="Save file (Ctrl+S)" aria-label="Save file">
-              <svg width="18" height="18" viewBox="0 0 13 13" fill="none"
-                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <rect x="1" y="1" width="11" height="11" rx="1.5"
-                      stroke="currentColor" stroke-width="1.3"/>
-                <rect x="3.5" y="1" width="4" height="3.5" rx=".5"
-                      fill="currentColor" stroke="none"/>
-                <rect x="2.5" y="7" width="8" height="4" rx=".8"
-                      stroke="currentColor" stroke-width="1.2"/>
-              </svg>
-            </button>
-            <button class="icon-btn icon-btn--lg" id="btn-export" title="Export Markdown file" aria-label="Export Markdown file">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
-                      stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round"/>
-                <polyline points="7 10 12 15 17 10"
-                          stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round"/>
-                <line x1="12" y1="15" x2="12" y2="3"
-                      stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round"/>
-              </svg>
-            </button>
-            <button class="icon-btn icon-btn--lg" id="btn-focus-split" title="Focus mode: hide Explorer and switch to Split view" aria-label="Toggle focus mode" aria-pressed="false">
-              <!-- Expand-to-corners SVG 18×18 -->
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"
-                      stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <button class="icon-btn icon-btn--lg" id="btn-toggle-preview-width" title="Use full width" aria-label="Full-width preview" aria-pressed="false">
-              <!-- Page icon: narrow text column (readable width) / full-width lines — swapped by aiConfig.js -->
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
-                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
-                   stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                <rect x="3" y="4" width="18" height="16" rx="2"/>
-                <path class="pw-lines" d="M8 8v8M16 8v8M10 10h4M10 13h4"/>
-              </svg>
-            </button>
-          </div>
-
-          <button class="ai-toolbar-btn" id="btn-ai-actions" type="button"
-                  title="AI actions for this document" aria-haspopup="menu" aria-expanded="false">
-            ✨ AI <span class="ai-toolbar-btn__caret">▾</span>
-          </button>
-
-          <div class="toggle-group">
-            <button id="editBtn" class="active" data-mode="edit" title="Edit mode (Ctrl+`)">
-              <!-- Pencil SVG 12×12 -->
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M8.5 1.5L10.5 3.5L4 10H2V8L8.5 1.5Z"
-                      stroke="currentColor" stroke-width="1.2"
-                      stroke-linejoin="round" stroke-linecap="round"/>
-              </svg>
-              Edit
-            </button>
-            <button id="previewBtn" data-mode="preview" title="Preview mode (Ctrl+`)">
-              <!-- Eye SVG 12×12 -->
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M1 6C1 6 3 2.5 6 2.5C9 2.5 11 6 11 6C11 6 9 9.5 6 9.5C3 9.5 1 6 1 6Z"
-                      stroke="currentColor" stroke-width="1.2"
-                      stroke-linejoin="round"/>
-                <circle cx="6" cy="6" r="1.5" stroke="currentColor" stroke-width="1.2"/>
-              </svg>
-              Preview
-            </button>
-            <button id="splitBtn" data-mode="split" title="Split mode (Ctrl+`)">
-              <!-- Split-columns SVG 12×12 -->
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-                   xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <rect x="1" y="1.5" width="10" height="9" rx="1.2"
-                      stroke="currentColor" stroke-width="1.2"/>
-                <line x1="6" y1="1.5" x2="6" y2="10.5" stroke="currentColor" stroke-width="1.2"/>
-              </svg>
-              Split
-            </button>
-          </div>
-
-        </div><!-- /editor-toolbar -->
 
         <!-- ── Editor Area ─────────────────────────────────────────── -->
         <div class="editor-area" id="editorArea" data-view="edit">
@@ -703,10 +709,7 @@
           </div>
           <button class="send-btn" id="btn-send" title="Send message">
             <!-- Send arrow SVG 16×16 -->
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
-                 xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M14 8 2 2l3 6-3 6 12-6Z" fill="currentColor"/>
-            </svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
           </button>
         </div>
       </div><!-- /chat-input-area -->
@@ -718,17 +721,14 @@
 
       <!-- ── Floating AI chat trigger (bottom-right) ─────────────────────── -->
       <button class="ai-fab" id="btn-toggle-ai" title="Open AI Assistant" aria-expanded="false" aria-controls="aiBottomPanel">
-        <!-- Chat bubble SVG 16×16 -->
-        <svg class="ai-fab__icon-open" width="16" height="16" viewBox="0 0 15 15" fill="none"
-             xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M2 2.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5l-3 2.5V3.5a1 1 0 0 1 1-1Z"
-                stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+        <svg class="ai-fab__icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+             stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/>
+          <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>
         </svg>
-        <!-- Chevron-down SVG 14×14 (shown while the popup is open) -->
-        <svg class="ai-fab__icon-close" width="14" height="14" viewBox="0 0 15 15" fill="none"
-             xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M2.5 5.5 7.5 10.5 12.5 5.5" stroke="currentColor" stroke-width="1.6"
-                stroke-linecap="round" stroke-linejoin="round"/>
+        <svg class="ai-fab__icon-close" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6 6 18"/>
         </svg>
       </button>
 
@@ -930,6 +930,14 @@
       New Sub-folder
     </button>
     <div class="file-ctx-divider"></div>
+    <button class="file-ctx-item" data-folder-action="organize" title="Suggest better folders for the files in here">
+      <svg width="13" height="13" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+        <path d="M13.5 7V5a1 1 0 0 0-1-1H7.293l-.707-1.207a1 1 0 0 0-.707-.293H2.5a1 1 0 0 0-1 1V11a1 1 0 0 0 1 1H7"
+                    stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8L11 8Z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>
+      </svg>
+      Organize with AI…
+    </button>
     <button class="file-ctx-item" data-folder-action="rename-folder">
       <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
         <path d="M9.5 2.5l2 2-6.5 6.5H3V9l6.5-6.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
@@ -1654,8 +1662,10 @@
   <script src="aiService.js"></script>
   <script src="inShort.js"></script>
   <script src="suggestFolder.js"></script>
+  <script src="organizeFolder.js"></script>
   <script src="identifyTasks.js"></script>
   <script src="whatsNew.js"></script>
+  <script src="scratchNotes.js"></script>
   <script src="confirmDialog.js"></script>
   <script src="folderLists.js"></script>
   <script src="../../node_modules/katex/dist/katex.min.js"></script>

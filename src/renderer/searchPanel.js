@@ -354,17 +354,12 @@ const SearchPanel = (() => {
   }
 
   function init() {
-    _trigger = document.getElementById('header-search-input')
+    _trigger = document.getElementById('btn-header-search')
     if (!_trigger) return
     _buildDialog()
 
-    // The header box is just a trigger now — the dialog does the searching
-    _trigger.readOnly = true
-    _trigger.addEventListener('mousedown', e => { e.preventDefault(); open() })
-    _trigger.addEventListener('focus', () => { _trigger.blur(); open() })
-    _trigger.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() }
-    })
+    // The header search button opens the dialog, which does the searching
+    _trigger.addEventListener('click', () => open())
 
     // Ctrl+Shift+F opens the dialog
     document.addEventListener('keydown', e => {

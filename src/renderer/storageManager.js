@@ -40,6 +40,22 @@ const StorageManager = (() => {
     localStorage.setItem(RECENT_ITEMS_KEY, JSON.stringify(items));
   }
 
+  /** A file moved on disk: keep its Recent Files entry, at the new path. */
+  function moveRecentItem(oldPath, newPath) {
+    const items = getRecentItems().map(i => i.path === oldPath ? { ...i, path: newPath } : i);
+    localStorage.setItem(RECENT_ITEMS_KEY, JSON.stringify(items));
+  }
+
+  /** A folder was renamed or moved: follow it in Recent Files and the collapse state. */
+  function moveFolderPaths(oldDir, newDir) {
+    const remap = p => p === oldDir || p.startsWith(oldDir + '/') || p.startsWith(oldDir + '\\')
+      ? newDir + p.slice(oldDir.length) : p;
+    const items = getRecentItems().map(i => ({ ...i, path: remap(i.path) }));
+    localStorage.setItem(RECENT_ITEMS_KEY, JSON.stringify(items));
+    const map = Object.fromEntries(Object.entries(_getCollapseMap()).map(([p, v]) => [remap(p), v]));
+    localStorage.setItem(FOLDER_COLLAPSE_KEY, JSON.stringify(map));
+  }
+
   function getRecentFolders() {
     return getRecentItems().filter(i => i.type === 'folder');
   }
@@ -101,6 +117,8 @@ const StorageManager = (() => {
   return {
     getRecentItems,
     addRecentItem,
+    moveRecentItem,
+    moveFolderPaths,
     removeRecentItem,
     clearRecentItems,
     getRecentFolders,

@@ -1,6 +1,13 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, screen } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, screen, nativeTheme } = require('electron')
 const path = require('path')
 const fs   = require('fs')
+const os   = require('os')
+
+// Translucent sidebar: native vibrancy on macOS, Mica on Windows 11 22H2+
+// (build 22621, the first build where backgroundMaterial works on frameless
+// windows). Everything else keeps the solid sidebar.
+const TRANSLUCENT = process.platform === 'darwin' ||
+  (process.platform === 'win32' && Number(os.release().split('.')[2]) >= 22621)
 const { registerIpcHandlers, updateJumpList, seedDefaultModels } = require('./ipc')
 const { startReleaseCheck } = require('./releaseCheck')
 
@@ -121,7 +128,7 @@ if (!gotLock) {
       // them inset over our custom title bar); other platforms stay fully
       // frameless and use the custom min/max/close buttons instead.
       ...(process.platform === 'darwin'
-        ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 12, y: 14 } }
+        ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 19 } }
         : { frame: false }),
       // Matches the dark theme's --bg so there's no white flash before the
       // page paints. The window itself stays hidden until the renderer
@@ -129,12 +136,15 @@ if (!gotLock) {
       // in ipc.js) — 'ready-to-show' alone only guarantees a first paint,
       // not that theme/sidebar-state/folder-listing JS has run, so relying
       // on it left a brief flash of half-initialised UI.
-      backgroundColor: '#282c34',
+      backgroundColor: TRANSLUCENT ? '#00000000' : (nativeTheme.shouldUseDarkColors ? '#282c34' : '#ffffff'),
+      ...(process.platform === 'darwin' ? { vibrancy: 'sidebar', visualEffectState: 'followWindow' } : {}),
+      ...(TRANSLUCENT && process.platform === 'win32' ? { backgroundMaterial: 'mica' } : {}),
       show: false,
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload', 'index.js'),
         contextIsolation: true,
         nodeIntegration: false,
+        additionalArguments: TRANSLUCENT ? ['--moil-translucent'] : [],
       },
     })
 
