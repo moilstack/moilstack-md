@@ -119,7 +119,7 @@ const FileTreeManager = (() => {
       return `
       <div class="file-item file-item--pinned file-item--with-preview"
            draggable="true"
-           data-path="${escapedPath}" title="${escapedPath}"
+           data-path="${escapedPath}"
            style="padding-left:${14 + indent}px">
         <div class="file-item__tree-row">
           ${_fileIconSVG(fileName)}
@@ -137,7 +137,7 @@ const FileTreeManager = (() => {
     return `
       <div class="file-item${pinned ? ' file-item--pinned' : ''}"
            draggable="true"
-           data-path="${escapedPath}" title="${escapedPath}"
+           data-path="${escapedPath}"
            style="padding-left:${14 + indent}px">
         ${_fileIconSVG(fileName)}
         <span>${fileName}</span>
@@ -161,7 +161,7 @@ const FileTreeManager = (() => {
     return `
       <div class="file-item file-item--flat${pinned ? ' file-item--pinned' : ''}"
            draggable="true"
-           data-path="${escapedPath}" title="${escapedPath}">
+           data-path="${escapedPath}">
         <div class="file-item__main">
           ${_fileIconSVG(file.name)}
           <span class="file-item__name">${file.name}</span>
@@ -186,8 +186,7 @@ const FileTreeManager = (() => {
       <div class="folder-row${collapsed ? '' : ' open'}"
            data-folder-path="${escapedPath}"
            data-depth="${depth}"
-           style="padding-left:${8 + indent}px"
-           title="${escapedPath}">
+           style="padding-left:${8 + indent}px">
         <svg class="folder-row__chevron" width="10" height="10" viewBox="0 0 10 10"
              fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M3 2l4 3-4 3" stroke="currentColor" stroke-width="1.4"

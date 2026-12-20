@@ -155,7 +155,7 @@ const RecentsPanel = (() => {
       html += _rowHTML({
         iconSvg: _fileIconSVG(item.name),
         name: item.name,
-        dataAttrs: `data-path="${escapedPath}" title="${escapedPath}"`,
+        dataAttrs: `data-path="${escapedPath}"`,
         extraClass: isActive ? ' active' : '',
         closeRole: 'recent-close',
         closePath: escapedPath,
