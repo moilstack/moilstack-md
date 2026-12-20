@@ -19,6 +19,8 @@ const RenameFromContent = (() => {
   const HEAD_BYTES = 4096
   const MAX_WORDS  = 10
   const MAX_CHARS  = 80
+  const AI_MAX_WORDS = 5    // AI names are kept short enough to read in the sidebar
+  const AI_MAX_CHARS = 40
   const AI_CHARS   = 2000   // how much of the file start the AI sees
   const MAX_TAGS   = 3      // suggested tags per file (existing tags are never dropped)
 
@@ -74,8 +76,11 @@ const RenameFromContent = (() => {
     return firstText
   }
 
+  // Words that read as cut off when a shortened name ends on them
+  const DANGLING = /(?:\s+(?:-|&|\+|a|an|the|and|or|of|for|to|in|on|at|by|with|from|vs\.?|versus|via))+$/i
+
   /** Turn title text into a safe filename stem ('' if nothing usable). */
-  function _toStem(title) {
+  function _toStem(title, maxWords = MAX_WORDS, maxChars = MAX_CHARS) {
     let s = title
       .replace(/[\\/:|]+/g, ' - ')        // separators → readable dash
       .replace(/[*?"<>#\[\]{}^]+/g, '')   // characters filenames can't (or shouldn't) hold
@@ -85,8 +90,11 @@ const RenameFromContent = (() => {
       .trim()
 
     const words = s.split(' ')
-    if (words.length > MAX_WORDS) s = words.slice(0, MAX_WORDS).join(' ')
-    if (s.length > MAX_CHARS)     s = s.slice(0, MAX_CHARS).replace(/\s+\S*$/, '')
+    const full = s
+    if (words.length > maxWords) s = words.slice(0, maxWords).join(' ')
+    // Cut at a word boundary (the extra character shows if a word just fits)
+    if (s.length > maxChars)     s = s.slice(0, maxChars + 1).replace(/\s+\S*$/, '').slice(0, maxChars)
+    if (s !== full)              s = s.replace(DANGLING, '')
 
     // No leading/trailing dots, dashes or spaces (hidden files, Windows quirks)
     return s.replace(/^[\s.\-]+|[\s.\-]+$/g, '')
@@ -195,8 +203,15 @@ const RenameFromContent = (() => {
       { role: 'system', content:
         'You name and tag files. Read the start of a document and reply with ONLY a ' +
         'JSON object, no code fence, no other text: {"title": "...", "tags": ["..."]}. ' +
-        'title: a short descriptive title, 2 to 8 words, Title Case, no file extension, ' +
-        'no punctuation at the end. tags: 2 to 3 short topic tags. If tags already used ' +
+        'title: a short, specific filename, 2 to 4 words and at most 30 characters, ' +
+        'Title Case, no file extension, no punctuation at the end. Base it on what the ' +
+        'document says, not on the current filename, which may be long or wrong. Lead ' +
+        'with the most distinctive subject (the product, company, person or topic), then ' +
+        'what the document covers. Leave out filler such as "Guide", "Overview", ' +
+        '"Strategy", "Document" or "Notes" unless it is needed to tell the file apart. ' +
+        'Examples: "LinkedIn Fractional Sales Prospecting Guide" becomes "LinkedIn Sales ' +
+        'Prospecting"; "Upwork Agency Account Setup Guide" becomes "Upwork Agency Setup". ' +
+        'tags: 2 to 3 short topic tags. If tags already used ' +
         'in this folder are listed, REUSE those exact tags whenever they fit the ' +
         'document; only invent a new tag (lowercase, one or two words joined by "-") ' +
         'when none of the existing ones fit.' },
@@ -240,7 +255,7 @@ const RenameFromContent = (() => {
     if (useAI) ({ title, tags: newTags } = await _aiSuggest(head, fileName))
     else { title = _titleFrom(head); newTags = _hashtagsFrom(head) }
 
-    const stem = _toStem(title)
+    const stem = useAI ? _toStem(title, AI_MAX_WORDS, AI_MAX_CHARS) : _toStem(title)
     return {
       name: stem ? stem + _ext(fileName) : null,
       tags: _mergeTags(existingTags, newTags),
