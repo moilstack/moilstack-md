@@ -4,6 +4,19 @@ All notable new features and critical fixes for MoilStack .md.
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Scratchpad accordion** — notes are now full-width sections, all expanded by default, so you can read everything without opening cards. Click a note's header to collapse it, or use *Collapse all* / *Expand all*. The header stays in view while a long note scrolls, and hovering shows every action: **In short**, **Copy**, **Copy as Markdown**, **Save as file…**, **Pin**, **Open full page**, **Edit** and **Delete**. Double-click a note to edit it. The *In short* summary now appears above the note's text instead of replacing it.
+- **Scratchpad note bar uses icons** — while editing a note, the bar above the editor shows icons for **Copy text**, **Copy as Markdown** and **Save as file…**, and a **×** to close the note instead of *Done*.
+- **Folder menu shows all your recent folders** — up to 100, in a scrolling list with a search box (by name or path) once there are 8 or more. ↑ / ↓ move through the list and Enter opens the first match. Folders with the same name also show where they are.
+
+### Fixed
+- **Scratchpad checkboxes are saved** — ticking a checkbox in the note list or the full page view now updates the note; before, it only stuck when changed in the editor.
+- **Recent folders no longer disappear** — files and folders shared one 10-item list, so opening files pushed folders out of the folder menu.
+
+---
+
 ## [1.1.9] - 2026-12-19
 
 ### Added

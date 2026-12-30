@@ -1,12 +1,12 @@
 /**
- * scratchNotes.js — the Scratchpad as a grid of quick-note cards.
+ * scratchNotes.js — the Scratchpad as an accordion of quick notes.
  *
  * Clicking "Scratchpad" in Recent Files opens a view over the editor with
- * one card per note: a title (the first line) and a few rendered lines.
- * Clicking a card opens it in place of the grid with Copy, Copy as Markdown, Edit,
- * Save as file…, Pin and Delete. Edit loads the note into the normal
- * untitled editor buffer, so every editor feature works on it; typing there
- * keeps the note up to date.
+ * one section per note, all expanded by default: a header (the first line)
+ * that collapses it, and the whole rendered note below. Each header has the
+ * note's actions; "Open full page" shows one note in place of the list. Edit
+ * loads the note into the normal untitled editor buffer, so every editor
+ * feature works on it; typing there keeps the note up to date.
  *
  * Notes live in <userData>/backups/scratch-notes.json (main process,
  * notes:read / notes:write), never in the user's folders. The untitled
@@ -16,7 +16,7 @@
 const ScratchNotes = (() => {
 
   const EDITING_KEY = 'scratchEditingId'
-  const PREVIEW_CHARS = 600
+  const SNIPPET_CHARS = 160
   const SAVE_DELAY = 400
 
   let _tools
@@ -25,7 +25,7 @@ const ScratchNotes = (() => {
   let _editingId = null
   let _expandedId = null
   let _view = null
-  let _noteView = null              // full note, shown in place of the grid
+  let _noteView = null              // full note, shown in place of the list
   let _bar = null                // bar above the editor while a note is being edited
   let _saveTimer = null
   let _inputTimer = null
@@ -43,6 +43,24 @@ const ScratchNotes = (() => {
   function _title(text) {
     const line = (text || '').split('\n').find(l => l.trim()) || ''
     return line.replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+|>\s*)/, '').replace(/[*_`]/g, '').trim() || 'Untitled note'
+  }
+
+  /** The note as shown under its header: a first line that is a heading or plain text is already the title, so it isn't repeated. */
+  function _content(text) {
+    const lines = (text || '').split('\n')
+    const i = lines.findIndex(l => l.trim())
+    const first = lines[i] || ''
+    const heading = /^#{1,6}\s+[^[<!]+$/.test(first)
+    const plain = /^(?!\s|[-+=]|\d+[.)]\s)[^*_`[\]<>!|#~$\\]+$/.test(first)
+      && !/^\s*(=+|-+)\s*$/.test(lines[i + 1] || '')      // not an underlined heading
+    return heading || plain ? _body(text) : (text || '')
+  }
+
+  /** One plain line of the body, for a collapsed note. */
+  function _snippet(text) {
+    return _body(text).slice(0, SNIPPET_CHARS * 2)
+      .replace(/^\s*(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|>\s*|```.*$)/gm, '')
+      .replace(/[*`]/g, '').replace(/\s+/g, ' ').trim().slice(0, SNIPPET_CHARS)
   }
 
   /** Everything after the title line. */
@@ -64,6 +82,24 @@ const ScratchNotes = (() => {
   // parseMarkdown escapes raw text before adding tags, so its output is safe to insert
   const _md = text => (typeof MarkdownRenderer !== 'undefined' ? MarkdownRenderer.parseMarkdown(text) : _esc(text))
     .replace(/ data-line(-end)?="[^"]*"/g, '')
+
+  /**
+   * The note's text with its index-th rendered checkbox set to `checked`, or
+   * null if it can't be found. "[ ]" inside code is not a checkbox, so each
+   * candidate is confirmed by rendering: only the wanted box may change.
+   */
+  function _toggleTask(text, index, checked) {
+    const states = t => (_md(t).match(/<input type="checkbox" class="task-checkbox"(?: checked)?>/g) || []).map(b => b.includes(' checked'))
+    const want = states(text)
+    if (index < 0 || index >= want.length) return null
+    want[index] = checked
+    const marks = [...text.matchAll(/\[[ xX]\]/g)]
+    for (const m of marks.slice(index)) {        // code only adds marks, so never earlier than index
+      const next = text.slice(0, m.index) + (checked ? '[x]' : '[ ]') + text.slice(m.index + 3)
+      if (next !== text && states(next).join() === want.join()) return next
+    }
+    return null
+  }
 
   /* ── Storage ── */
 
@@ -126,16 +162,27 @@ const ScratchNotes = (() => {
       <span class="scratch-bar__title"></span>
       <span class="scratch-bar__status">Saved automatically</span>
       <span class="scratch-view__spacer"></span>
-      <button type="button" class="scratch-btn" data-bar="copy" title="Copy the Markdown source">Copy</button>
-      <button type="button" class="scratch-btn" data-bar="save" title="Save this note as a file in a folder">Save as file…</button>
-      <button type="button" class="scratch-btn scratch-btn--primary" data-bar="done" title="Back to the Scratchpad">Done</button>`
+      <div class="scratch-bar__tools" role="toolbar" aria-label="Note actions">
+        ${_tool('copy', 'Copy text', ICON.copy)}
+        ${_tool('copy-md', 'Copy as Markdown', ICON.md)}
+        ${_tool('save', 'Save as file…', ICON.save)}
+        <span class="scratch-tools__sep" aria-hidden="true"></span>
+        ${_tool('close', 'Close note (Esc) — changes are saved automatically', ICON.close)}
+      </div>`
     document.getElementById('editorArea')?.before(_bar)
-    // Back to the grid (not the open note), with the note's card highlighted
+    // Back to the list (not the open note), with the note highlighted
     const back = () => { const id = _editingId; open().then(() => _flash(id)) }
     _bar.querySelector('.scratch-bar__back').addEventListener('click', back)
-    _bar.querySelector('[data-bar="done"]').addEventListener('click', back)
-    _bar.querySelector('[data-bar="copy"]').addEventListener('click', () => { _syncFromEditor(); const n = _byId(_editingId); if (n) _copy(n, true) })
-    _bar.querySelector('[data-bar="save"]').addEventListener('click', () => { _syncFromEditor(); const n = _byId(_editingId); if (n) _saveAsFile(n) })
+    _bar.querySelector('.scratch-bar__tools').addEventListener('click', e => {
+      const act = e.target.closest('[data-act]')?.dataset.act
+      if (!act) return
+      if (act === 'close') { back(); return }
+      _syncFromEditor()
+      const n = _byId(_editingId)
+      if (!n) return
+      if (act === 'save') _saveAsFile(n)
+      else _copy(n, act === 'copy-md')
+    })
   }
 
   /** Show the bar while the untitled buffer is a note, with its current title. */
@@ -178,6 +225,28 @@ const ScratchNotes = (() => {
     mdEditor?.focus()
   }
 
+  /** A checkbox was ticked in the list or the open note: save it to the note. */
+  function _onTaskChange(e, n) {
+    const cb = e.target
+    if (!n || !cb.matches('.task-checkbox')) return
+    const index = [...cb.closest('.preview-content').querySelectorAll('.task-checkbox')].indexOf(cb)
+    const text = _toggleTask(n.text, index, cb.checked)
+    if (text === null) { cb.checked = !cb.checked; StatusBar.showToast('Could not update this checkbox — use Edit instead.'); return }
+
+    // The editor may still hold this note: update it too, or its old text would be synced back
+    if (n.id === _editingId) {
+      if (_isLiveUntitled() && typeof mdEditor !== 'undefined' && mdEditor) {
+        mdEditor.value = text
+        EditorCore.updateStats()
+        EditorCore.triggerUpdate()
+      }
+      SaveManager.setDraft(text)
+    }
+    n.text = text                        // `updated` is left alone so the note doesn't jump to the top
+    _saveNow()
+    cb.closest('.task-list-item')?.classList.toggle('task-list-item--checked', cb.checked)
+  }
+
   function _newNote(text = '') {
     const n = { id: _newId(), text, updated: Date.now(), pinned: false }
     _notes.push(n)
@@ -190,7 +259,7 @@ const ScratchNotes = (() => {
     try { text = await navigator.clipboard.readText() } catch { /* not allowed */ }
     if (!text.trim()) { StatusBar.showToast('The clipboard has no text to paste.'); return }
     const n = _newNote(text)
-    _expandedId = null                   // back to the grid, where the new card is
+    _expandedId = null                   // back to the list, where the new note is
     _render()
     _flash(n.id)
     StatusBar.showToast('Pasted as a new note.')
@@ -258,8 +327,10 @@ const ScratchNotes = (() => {
         <div class="scratch-view__header">
           <h1 class="scratch-view__title">Scratchpad</h1>
           <span class="scratch-view__hint">Quick notes, kept automatically — never saved to your folders</span>
+          <span class="scratch-view__spacer"></span>
+          <button type="button" class="scratch-btn scratch-toggle-all"></button>
         </div>
-        <div class="scratch-grid"></div>
+        <div class="scratch-list"></div>
       </div>`
     document.querySelector('.main-content').append(_view)
 
@@ -286,30 +357,40 @@ const ScratchNotes = (() => {
       if (_expandedId) _closeNote(); else close()
     })
 
-    const grid = _view.querySelector('.scratch-grid')
-    grid.addEventListener('click', e => {
-      const card = e.target.closest('[data-id]')
-      const btn = e.target.closest('[data-act]')
-      const n = card && _byId(card.dataset.id)
-      if (!n) return
-      if (btn) {
-        e.stopPropagation()
-        if (btn.dataset.act === 'delete') _delete(n)
-        else if (btn.dataset.act === 'short') {
-          if (_short(n)) { _cardText.has(n.id) ? _cardText.delete(n.id) : _cardText.add(n.id); _render() }   // flip summary ⇄ text
-          else _summarize(n, { showOnCard: true })
-        }
-        return
-      }
-      if (!e.target.closest('a, .code-copy-btn')) _openNote(card.dataset.id)
-    })
-    grid.addEventListener('keydown', e => {
-      if ((e.key !== 'Enter' && e.key !== ' ') || e.target.tagName === 'BUTTON') return
-      const card = e.target.closest('[data-id]')
-      if (card) { e.preventDefault(); _openNote(card.dataset.id) }
+    _view.querySelector('.scratch-toggle-all').addEventListener('click', () => {
+      if (_allCollapsed()) _collapsed.clear()
+      else _notes.forEach(n => _collapsed.add(n.id))
+      _render()
     })
 
-    // ── Open note: fills the content area in place of the grid ──
+    const list = _view.querySelector('.scratch-list')
+    list.addEventListener('click', e => {
+      const card = e.target.closest('[data-id]')
+      const n = card && _byId(card.dataset.id)
+      if (!n) return
+      const code = e.target.closest('.code-copy-btn')
+      if (code) { _copyCode(code); return }
+      const act = e.target.closest('[data-act]')?.dataset.act
+      if (act === 'toggle') _setCollapsed(n.id, !_collapsed.has(n.id))
+      else if (act === 'short') {
+        if (!_short(n)) { _collapsed.delete(n.id); _summarize(n, { showOnCard: true }) }
+        else if (_collapsed.has(n.id)) { _summaryHidden.delete(n.id); _collapsed.delete(n.id); _render() }
+        else { _summaryHidden.has(n.id) ? _summaryHidden.delete(n.id) : _summaryHidden.add(n.id); _render() }
+      }
+      else if (act === 'copy') _copy(n, false)
+      else if (act === 'copy-md') _copy(n, true)
+      else if (act === 'save') _saveAsFile(n)
+      else if (act === 'pin') { n.pinned = !n.pinned; _saveNow(); _render() }
+      else if (act === 'full') _openNote(n.id)
+      else if (act === 'edit') _edit(n.id)
+      else if (act === 'delete') _delete(n)
+    })
+    list.addEventListener('change', e => _onTaskChange(e, _byId(e.target.closest('[data-id]')?.dataset.id)))
+    list.addEventListener('dblclick', e => {
+      if (e.target.closest('.scratch-card__body') && !e.target.closest('a, button, input')) _edit(e.target.closest('[data-id]').dataset.id)
+    })
+
+    // ── Open note: fills the content area in place of the list ──
     _noteView = document.createElement('div')
     _noteView.className = 'scratch-note hidden'
     _noteView.innerHTML = '<div class="scratch-note__panel" role="region" tabindex="-1"></div>'
@@ -330,8 +411,9 @@ const ScratchNotes = (() => {
       else if (act === 'prev') _step(-1)
       else if (act === 'next') _step(1)
     })
+    _noteView.addEventListener('change', e => _onTaskChange(e, _byId(_expandedId)))
     _noteView.addEventListener('dblclick', e => {
-      if (e.target.closest('.scratch-note__body') && !e.target.closest('a, button')) { const id = _expandedId; _closeNote(false); _edit(id) }
+      if (e.target.closest('.scratch-note__body') && !e.target.closest('a, button, input')) { const id = _expandedId; _closeNote(false); _edit(id) }
     })
     _noteView.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); _closeNote() }
@@ -341,12 +423,43 @@ const ScratchNotes = (() => {
     })
   }
 
-  /** Scroll a card into view, focus it and pulse its border briefly. */
+  const _allCollapsed = () => _notes.length > 0 && _notes.every(n => _collapsed.has(n.id))
+
+  /** Collapse / expand one note in place, keeping scroll position and focus. */
+  function _setCollapsed(id, on) {
+    on ? _collapsed.add(id) : _collapsed.delete(id)
+    const card = _view.querySelector(`.scratch-card[data-id="${id}"]`)
+    if (!card) return
+    card.classList.toggle('is-collapsed', on)
+    card.querySelector('.scratch-card__toggle').setAttribute('aria-expanded', String(!on))
+    // Collapsed from its pinned header, deep in a long note: keep that header in view
+    if (on && card.getBoundingClientRect().top < _view.getBoundingClientRect().top) card.scrollIntoView({ block: 'start' })
+    _updateToggleAll()
+  }
+
+  function _updateToggleAll() {
+    const btn = _view.querySelector('.scratch-toggle-all')
+    btn.hidden = _notes.length < 2
+    btn.textContent = _allCollapsed() ? 'Expand all' : 'Collapse all'
+  }
+
+  async function _copyCode(btn) {
+    const pre = btn.closest('.code-block')?.querySelector('pre') || btn.parentElement.querySelector('pre')
+    if (!pre) return
+    try {
+      await navigator.clipboard.writeText(pre.innerText)
+      btn.classList.add('code-copy-btn--copied')
+      setTimeout(() => btn.classList.remove('code-copy-btn--copied'), 1400)
+    } catch { StatusBar.showToast('Could not copy to the clipboard.') }
+  }
+
+  /** Expand a note, scroll it into view, focus its header and pulse it briefly. */
   function _flash(id) {
     const card = id && _view?.querySelector(`.scratch-card[data-id="${id}"]`)
     if (!card) return
-    card.scrollIntoView({ block: 'nearest' })
-    card.focus({ preventScroll: true })
+    _setCollapsed(id, false)
+    card.scrollIntoView({ block: 'start' })
+    card.querySelector('.scratch-card__toggle').focus({ preventScroll: true })
     card.classList.remove('scratch-card--flash'); void card.offsetWidth
     card.classList.add('scratch-card--flash')
     card.addEventListener('animationend', () => card.classList.remove('scratch-card--flash'), { once: true })
@@ -355,7 +468,8 @@ const ScratchNotes = (() => {
   /* ── In short (AI summary, on demand) ── */
 
   const _busy = new Set()       // note ids being summarized
-  const _cardText = new Set()   // cards switched back to their text (this session); others show their summary
+  const _summaryHidden = new Set()   // notes whose summary is hidden in the list (this session)
+  const _collapsed = new Set()       // collapsed notes (this session); everything starts expanded
 
   /** The note's summary, if it still matches the note's text. */
   function _short(n) {
@@ -364,10 +478,10 @@ const ScratchNotes = (() => {
 
   async function _summarize(n, { showOnCard = false, force = false } = {}) {
     if (typeof InShort === 'undefined' || _busy.has(n.id)) return
-    if (!force && _short(n)) { if (showOnCard) _cardText.delete(n.id); _render(); return }
+    if (!force && _short(n)) { if (showOnCard) _summaryHidden.delete(n.id); _render(); return }
     if (!InShort.hasModel()) { StatusBar.showToast('Set up an AI model in Settings → AI to use In short.'); return }
     if (!await InShort.confirmIfSecrets(n.text)) return
-    _busy.add(n.id); if (showOnCard) _cardText.delete(n.id)
+    _busy.add(n.id); if (showOnCard) _summaryHidden.delete(n.id)
     _render()
     try {
       const text = await InShort.summarize(n.text, _title(n.text))
@@ -395,7 +509,7 @@ const ScratchNotes = (() => {
     const id = _expandedId
     _expandedId = null
     _render()
-    if (restoreFocus) _view?.querySelector(`.scratch-card[data-id="${id}"]`)?.focus()
+    if (restoreFocus) _view?.querySelector(`.scratch-card[data-id="${id}"] .scratch-card__toggle`)?.focus()
   }
 
   function _step(dir) {
@@ -418,6 +532,8 @@ const ScratchNotes = (() => {
     spark: _svg('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>'),
     prev:  _svg('<path d="m15 6-6 6 6 6"/>'),
     next:  _svg('<path d="m9 6 6 6-6 6"/>'),
+    close: _svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    full:  _svg('<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>'),
   }
   const _tool = (act, label, icon, on = false, cls = '') =>
     `<button type="button" class="scratch-tool ${cls}${on ? ' is-on' : ''}" data-act="${act}" title="${label}" aria-label="${label}"${act === 'pin' ? ` aria-pressed="${on}"` : ''}>${icon}</button>`
@@ -429,22 +545,40 @@ const ScratchNotes = (() => {
   }
 
   function _cardHTML(n) {
-    const body = _body(n.text).slice(0, PREVIEW_CHARS)
-    const short = _short(n)
+    const short = _short(n), busy = _busy.has(n.id), closed = _collapsed.has(n.id)
+    const content = _content(n.text)
+    const sm = (act, label, icon, on = false, cls = '') => _tool(act, label, icon, on, `scratch-tool--sm ${cls}`)
     return `
-      <article class="scratch-card${short ? ' scratch-card--short' : ''}" data-id="${n.id}" tabindex="0" title="Click to open">
-        <div class="scratch-card__head"><h3 class="scratch-card__title">${_esc(_title(n.text))}</h3>${_badges(n)}
-          <div class="scratch-card__quick">
-            ${_tool('short', !short ? 'In short — summarize with AI' : _cardText.has(n.id) ? 'Show In short' : 'Show the note', ICON.spark, !!short, 'scratch-tool--sm')}
-            ${_tool('delete', 'Delete note', ICON.trash, false, 'scratch-tool--sm scratch-tool--danger')}
+      <article class="scratch-card${closed ? ' is-collapsed' : ''}" data-id="${n.id}">
+        <header class="scratch-card__head">
+          <h3 class="scratch-card__heading">
+            <button type="button" class="scratch-card__toggle" data-act="toggle" aria-expanded="${!closed}" aria-controls="scratch-body-${n.id}">
+              <span class="scratch-card__chevron" aria-hidden="true">${ICON.next}</span>
+              <span class="scratch-card__title">${_esc(_title(n.text))}</span>
+              ${_badges(n)}
+              <span class="scratch-card__snippet">${_esc(_snippet(n.text))}</span>
+            </button>
+          </h3>
+          <div class="scratch-card__quick" role="toolbar" aria-label="Note actions">
+            ${sm('short', !short ? 'In short — summarize with AI' : closed || _summaryHidden.has(n.id) ? 'Show In short' : 'Hide In short', ICON.spark, !!short)}
+            ${sm('copy', 'Copy text', ICON.copy)}
+            ${sm('copy-md', 'Copy as Markdown', ICON.md)}
+            ${sm('save', 'Save as file…', ICON.save)}
+            ${sm('pin', n.pinned ? 'Unpin' : 'Pin to top', ICON.pin, n.pinned)}
+            ${sm('full', 'Open full page', ICON.full)}
+            ${sm('edit', 'Edit (or double-click the note)', ICON.edit)}
+            ${sm('delete', 'Delete note', ICON.trash, false, 'scratch-tool--danger')}
           </div>
+          <span class="scratch-card__time">${_ago(n.updated)}</span>
+        </header>
+        <div class="scratch-card__body" id="scratch-body-${n.id}">
+          ${busy
+            ? '<div class="scratch-card__summary is-loading"><span class="in-short__shimmer"></span><span class="in-short__shimmer in-short__shimmer--short"></span></div>'
+            : short && !_summaryHidden.has(n.id) ? `<div class="scratch-card__summary" data-summary="${n.id}"></div>` : ''}
+          ${n.text.trim()
+            ? (content.trim() ? `<div class="preview-content">${_md(content)}</div>` : '')
+            : '<p class="scratch-card__empty">Empty note — click Edit to write.</p>'}
         </div>
-        ${_busy.has(n.id)
-          ? '<div class="scratch-card__summary is-loading"><span class="in-short__shimmer"></span><span class="in-short__shimmer in-short__shimmer--short"></span></div>'
-          : short && !_cardText.has(n.id)
-            ? `<div class="scratch-card__summary" data-summary="${n.id}"></div>`
-            : `<div class="scratch-card__preview preview-content">${body ? _md(body) : '<p class="scratch-card__empty">Empty note</p>'}</div>`}
-        <div class="scratch-card__foot">${_ago(n.updated)}</div>
       </article>`
   }
 
@@ -487,9 +621,13 @@ const ScratchNotes = (() => {
 
   function _render() {
     if (!_view) return
-    const grid = _view.querySelector('.scratch-grid')
+    const list = _view.querySelector('.scratch-list')
     const sorted = _sorted()
-    grid.innerHTML = sorted.length
+    const top = _view.scrollTop
+    // Rebuilding drops focus: remember which note button had it
+    const active = list.contains(document.activeElement) ? document.activeElement : null
+    const focusId = active?.closest('[data-id]')?.dataset.id, focusAct = active?.dataset.act
+    list.innerHTML = sorted.length
       ? sorted.map(_cardHTML).join('')
       : `<div class="scratch-empty">
            <p>No notes yet.</p>
@@ -499,7 +637,10 @@ const ScratchNotes = (() => {
       const n = _byId(el.dataset.summary), t = n && _short(n)
       if (t) InShort.renderSummary(el, t)
     })
-    fill(grid)
+    fill(list)
+    _view.scrollTop = top
+    if (focusId && focusAct) list.querySelector(`[data-id="${focusId}"] [data-act="${focusAct}"]`)?.focus({ preventScroll: true })
+    _updateToggleAll()
     const i = sorted.findIndex(n => n.id === _expandedId)
     if (i < 0) { _expandedId = null; _noteView.classList.add('hidden'); _view.inert = false; return }
     const panel = _noteView.firstElementChild
@@ -555,7 +696,7 @@ const ScratchNotes = (() => {
     window.addEventListener('beforeunload', () => { _syncFromEditor(); if (_saveTimer) _saveNow() })
   }
 
-  return { init, open, close, detach, isShown: () => _isShown(), refreshBar: () => _updateBar() }
+  return { init, open, close, detach, isShown: () => _isShown(), refreshBar: () => _updateBar(), toggleTask: _toggleTask }
 })()
 
 if (typeof module !== 'undefined' && module.exports) {
