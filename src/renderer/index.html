@@ -1241,6 +1241,20 @@
               </div>
             </div>
 
+            <!-- Files opened from Finder / Explorer -->
+            <div class="settings-row">
+              <div class="settings-row__label">
+                <span class="settings-row__name">Open files from Finder / Explorer</span>
+                <span class="settings-row__desc">Where a file opens when the app is already running</span>
+              </div>
+              <div class="settings-row__control">
+                <select id="openFilesIn" class="form-input settings-select">
+                  <option value="current-window">In the current window</option>
+                  <option value="new-window">In a new window</option>
+                </select>
+              </div>
+            </div>
+
             <!-- Live preview strip -->
             <div class="editor-font-preview" id="editorFontPreview">
               <span># Heading</span>  <span>**bold**</span>  <span>`code`</span>  <span>normal text</span>
@@ -1640,7 +1654,6 @@
   <script src="storageManager.js"></script>
   <script src="themeManager.js"></script>
   <script src="toolbarTooltip.js"></script>
-  <script src="fileNameTooltip.js"></script>
   <script src="sidebarManager.js"></script>
   <script src="statusBar.js"></script>
   <script src="releaseNotice.js"></script>

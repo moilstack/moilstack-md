@@ -175,10 +175,9 @@ if (!gotLock) {
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
     // Always embed the file path as a URL query param so the renderer can read
-    // it synchronously during DOMContentLoaded — this prevents the race condition
-    // where the async savedFolder restore runs concurrently with the IPC open and
-    // overwrites the correct folder. The folder open case still uses IPC because
-    // there is no equivalent query param path for it.
+    // it synchronously during DOMContentLoaded and skip its usual launch screen.
+    // The folder open case still uses IPC because there is no equivalent query
+    // param path for it.
     const htmlPath = path.join(__dirname, '..', 'renderer', 'index.html')
     if (args.filePath) {
       win.loadFile(htmlPath, { query: { openFile: args.filePath } })
@@ -222,13 +221,30 @@ if (!gotLock) {
     return win
   }
 
+  // ── Files opened from Finder / Explorer ─────────────────────────────────────
+  // Handed to the window used last; its renderer opens the file there, or asks
+  // for a new window, depending on Settings → "Open files from Finder / Explorer".
+  let _lastWin = null
+  app.on('browser-window-focus', (_e, win) => { _lastWin = win })
+
+  function openFileFromOS(filePath) {
+    const wins = BrowserWindow.getAllWindows()
+    const win  = wins.includes(_lastWin) ? _lastWin : wins[wins.length - 1]
+    if (!win) { createWindow({ filePath }); return }
+    const send = () => win.webContents.send('file:open-from-os', filePath)
+    if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send)
+    else send()
+  }
+
   // ── Second-instance handler ─────────────────────────────────────────────────
   // Fires on THIS (already-running) process when any new launch is attempted.
-  // Instead of focusing the existing window, we open a fresh BrowserWindow —
-  // near-instant because the Electron runtime is already loaded.
+  // A file goes to the open window (see above); anything else ("New Instance",
+  // a jump list folder) gets a fresh BrowserWindow — near-instant because the
+  // Electron runtime is already loaded.
   app.on('second-instance', (_event, argv) => {
     const args = getArgsFromArgv(argv)
-    createWindow(args)
+    if (args.filePath && !args.folderPath) openFileFromOS(args.filePath)
+    else createWindow(args)
   })
 
   // ── macOS: files opened from Finder ─────────────────────────────────────────
@@ -241,7 +257,7 @@ if (!gotLock) {
   app.on('open-file', (event, filePath) => {
     event.preventDefault()
     if (!_appReady) { _pendingOpenFiles.push(filePath); return }
-    createWindow({ filePath })    // same as a second launch on Windows: a new window
+    openFileFromOS(filePath)
   })
 
   // ── App lifecycle ───────────────────────────────────────────────────────────
@@ -272,8 +288,8 @@ if (!gotLock) {
     const startArgs = getArgsFromArgv(process.argv)
     if (!startArgs.filePath && _pendingOpenFiles.length) startArgs.filePath = _pendingOpenFiles.shift()
     createWindow(startArgs)
-    // Any further files opened at the same time get a window each
-    for (const filePath of _pendingOpenFiles.splice(0)) createWindow({ filePath })
+    // Any further files opened at the same time
+    for (const filePath of _pendingOpenFiles.splice(0)) openFileFromOS(filePath)
     _appReady = true
 
     startReleaseCheck()

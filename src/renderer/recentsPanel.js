@@ -140,7 +140,7 @@ const RecentsPanel = (() => {
       html += _rowHTML({
         iconSvg: DRAFT_ICON_SVG,
         name: 'Scratchpad',
-        dataAttrs: `data-role="draft" title="Scratchpad — quick notes, kept automatically"`,
+        dataAttrs: `data-role="draft"`,
         extraClass: isLive ? ' active' : '',
         closeRole: 'draft-close',
         closeTitle: 'Discard or save Scratchpad',

@@ -6,12 +6,17 @@ All notable new features and critical fixes for MoilStack .md.
 
 ## [Unreleased]
 
+### Added
+- **Choose where files from Finder / Explorer open** — *Settings → Open files from Finder / Explorer*: *In the current window* (default) or *In a new window*.
+
 ### Changed
-- **Scratchpad accordion** — notes are now full-width sections, all expanded by default, so you can read everything without opening cards. Click a note's header to collapse it, or use *Collapse all* / *Expand all*. The header stays in view while a long note scrolls, and hovering shows every action: **In short**, **Copy**, **Copy as Markdown**, **Save as file…**, **Pin**, **Open full page**, **Edit** and **Delete**. Double-click a note to edit it. The *In short* summary now appears above the note's text instead of replacing it.
+- **Files from Finder / Explorer open in the current window** — instead of a new window. The sidebar keeps the folder you have open, and the file is listed at the top of Recent Files, right below Scratchpad.
+- **Scratchpad accordion** — notes are now full-width sections, collapsed by default. Click a note's header to expand it; it stays open, even after a restart, until you collapse it or use *Collapse all*. *Expand all* opens every note. Pinned notes have their own **Pinned** group at the top. The header stays in view while a long note scrolls, and hovering shows every action: **In short**, **Copy**, **Copy as Markdown**, **Save as file…**, **Pin**, **Open full page**, **Edit** and **Delete**. Double-click a note to edit it. The *In short* summary now appears above the note's text instead of replacing it.
 - **Scratchpad note bar uses icons** — while editing a note, the bar above the editor shows icons for **Copy text**, **Copy as Markdown** and **Save as file…**, and a **×** to close the note instead of *Done*.
 - **Folder menu shows all your recent folders** — up to 100, in a scrolling list with a search box (by name or path) once there are 8 or more. ↑ / ↓ move through the list and Enter opens the first match. Folders with the same name also show where they are.
 
 ### Fixed
+- **No more "Editing" label in the Scratchpad list** — going back to the list saves the note, so it no longer looks as if it's still being edited.
 - **Scratchpad checkboxes are saved** — ticking a checkbox in the note list or the full page view now updates the note; before, it only stuck when changed in the editor.
 - **Recent folders no longer disappear** — files and folders shared one 10-item list, so opening files pushed folders out of the folder menu.
 

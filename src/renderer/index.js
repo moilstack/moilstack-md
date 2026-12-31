@@ -114,8 +114,10 @@ function selectFile(el, filePath, lines, chars) {
 /**
  * Open a .md file from an absolute path (OS double-click or second-instance forward).
  * Switches the sidebar folder when needed, highlights the file, resets the chat.
+ * `fromOS` (opened from Finder / Explorer) keeps the sidebar's folder as it is
+ * and lists the file first in Recent Files instead.
  */
-async function openFileByPath(filePath, { addToRecents = false } = {}) {
+async function openFileByPath(filePath, { fromOS = false } = {}) {
   if (!filePath) return;
 
   const saved = await SaveManager.silentSave();
@@ -132,12 +134,16 @@ async function openFileByPath(filePath, { addToRecents = false } = {}) {
     filePath.startsWith(currentFolder + '/') ||
     filePath.startsWith(currentFolder + '\\')
   );
-  if (folderPath && !insideCurrent) {
+  if (folderPath && !insideCurrent && !fromOS) {
     await FileTreeManager.setActiveFolder(folderPath);
   }
 
   const result = await window.electronAPI?.readFile(filePath);
-  if (!result) { console.warn('[openFileByPath] could not read file:', filePath); return; }
+  if (!result) {
+    console.warn('[openFileByPath] could not read file:', filePath);
+    if (fromOS) StatusBar.showToast('Could not open the file.');
+    return;
+  }
   const content = result.content ?? '';
 
   if (mdEditor) {
@@ -183,9 +189,10 @@ async function openFileByPath(filePath, { addToRecents = false } = {}) {
   selectFile(matchedItem, filePath, lines, content.length);
   // Not added to Recent Files by default — openFileByPath is shared by
   // search results and in-document link clicks too. Only true "opened from
-  // outside the app" callers (Windows Explorer / OS open) pass addToRecents.
-  if (addToRecents) {
+  // outside the app" callers (Finder / Windows Explorer) pass fromOS.
+  if (fromOS) {
     const name = filePath.split(/[\\/]/).pop() || filePath;
+    StorageManager.removeRecentItem(filePath);   // re-add at the top, right below Scratchpad
     StorageManager.addRecentItem('file', filePath, name, SaveManager.extractFirstLine(content));
   }
   WelcomeScreen.hideWelcomeScreen();
@@ -574,12 +581,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const _openFileParam = new URLSearchParams(location.search).get('openFile');
 
+  let _startupDone;
+  let _osOpens = new Promise(resolve => { _startupDone = resolve; });
+
   // Register OS IPC listeners before any awaits — did-finish-load fires while
   // the async DOMContentLoaded callback is suspended, so messages arrive early.
   if (window.electronAPI?.onOpenFileFromOS) {
-    window.electronAPI.onOpenFileFromOS(async (filePath) => {
-      SidebarManager.setExplorerVisible(true, true);
-      await openFileByPath(filePath, { addToRecents: true });
+    window.electronAPI.onOpenFileFromOS((filePath) => {
+      if (localStorage.getItem('openFilesIn') === 'new-window') {
+        window.electronAPI.openInNewWindow(filePath);
+        return;
+      }
+      // One at a time, and not before startup is done (several files can arrive at once)
+      _osOpens = _osOpens.then(async () => {
+        window.electronAPI.window?.focus();
+        SidebarManager.setExplorerVisible(true, true);
+        await openFileByPath(filePath, { fromOS: true });
+      }).catch(err => console.error('[open from OS]', err));
     });
   }
 
@@ -628,7 +646,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const savedFolder = sessionStorage.getItem('lastFolder') || localStorage.getItem('lastFolder');
-  if (savedFolder && !_openFileParam) await FileTreeManager.setActiveFolder(savedFolder);
+  if (savedFolder) await FileTreeManager.setActiveFolder(savedFolder);
 
   StatusBar.updateFilename(currentFile.name);
 
@@ -687,7 +705,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // (Recent Files is where this file is reachable) rather than hiding it;
     // it now only closes if the user explicitly toggles it via the header icon.
     SidebarManager.setExplorerVisible(true, true);
-    await openFileByPath(_openFileParam, { addToRecents: true });
+    await openFileByPath(_openFileParam, { fromOS: true });
   } else if (_pendingDraft) {
     await newUntitledFile();
     if (mdEditor) {
@@ -818,5 +836,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ── Startup UI work is done — show the window now ──────────────────
   window.electronAPI?.notifyReady?.();
+  _startupDone();
 
 });

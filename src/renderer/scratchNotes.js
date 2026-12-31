@@ -2,8 +2,9 @@
  * scratchNotes.js — the Scratchpad as an accordion of quick notes.
  *
  * Clicking "Scratchpad" in Recent Files opens a view over the editor with
- * one section per note, all expanded by default: a header (the first line)
- * that collapses it, and the whole rendered note below. Each header has the
+ * one section per note, collapsed by default: a header (the first line) that
+ * expands it to the whole rendered note. Expanded notes are remembered until
+ * they are collapsed again. Each header has the
  * note's actions; "Open full page" shows one note in place of the list. Edit
  * loads the note into the normal untitled editor buffer, so every editor
  * feature works on it; typing there keeps the note up to date.
@@ -16,6 +17,7 @@
 const ScratchNotes = (() => {
 
   const EDITING_KEY = 'scratchEditingId'
+  const OPEN_KEY = 'scratchOpenIds'
   const SNIPPET_CHARS = 160
   const SAVE_DELAY = 400
 
@@ -108,6 +110,7 @@ const ScratchNotes = (() => {
     _notes = res?.notes || []
     try { _editingId = localStorage.getItem(EDITING_KEY) } catch { _editingId = null }
     if (_editingId && !_byId(_editingId)) _setEditing(null)
+    try { JSON.parse(localStorage.getItem(OPEN_KEY) || '[]').forEach(id => { if (_byId(id)) _open.add(id) }) } catch { /* start collapsed */ }
 
     // First run with notes: the existing Scratchpad text becomes the first card
     if (res && !res.exists) {
@@ -358,8 +361,9 @@ const ScratchNotes = (() => {
     })
 
     _view.querySelector('.scratch-toggle-all').addEventListener('click', () => {
-      if (_allCollapsed()) _collapsed.clear()
-      else _notes.forEach(n => _collapsed.add(n.id))
+      if (_allCollapsed()) _notes.forEach(n => _open.add(n.id))
+      else _open.clear()
+      _saveOpen()
       _render()
     })
 
@@ -371,10 +375,10 @@ const ScratchNotes = (() => {
       const code = e.target.closest('.code-copy-btn')
       if (code) { _copyCode(code); return }
       const act = e.target.closest('[data-act]')?.dataset.act
-      if (act === 'toggle') _setCollapsed(n.id, !_collapsed.has(n.id))
+      if (act === 'toggle') _setCollapsed(n.id, _open.has(n.id))
       else if (act === 'short') {
-        if (!_short(n)) { _collapsed.delete(n.id); _summarize(n, { showOnCard: true }) }
-        else if (_collapsed.has(n.id)) { _summaryHidden.delete(n.id); _collapsed.delete(n.id); _render() }
+        if (!_short(n)) { _markOpen(n.id, true); _summarize(n, { showOnCard: true }) }
+        else if (!_open.has(n.id)) { _summaryHidden.delete(n.id); _markOpen(n.id, true); _render() }
         else { _summaryHidden.has(n.id) ? _summaryHidden.delete(n.id) : _summaryHidden.add(n.id); _render() }
       }
       else if (act === 'copy') _copy(n, false)
@@ -423,11 +427,20 @@ const ScratchNotes = (() => {
     })
   }
 
-  const _allCollapsed = () => _notes.length > 0 && _notes.every(n => _collapsed.has(n.id))
+  const _allCollapsed = () => !_notes.some(n => _open.has(n.id))
+
+  function _saveOpen() {
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify([..._open])) } catch { /* ignore */ }
+  }
+
+  function _markOpen(id, on) {
+    on ? _open.add(id) : _open.delete(id)
+    _saveOpen()
+  }
 
   /** Collapse / expand one note in place, keeping scroll position and focus. */
   function _setCollapsed(id, on) {
-    on ? _collapsed.add(id) : _collapsed.delete(id)
+    _markOpen(id, !on)
     const card = _view.querySelector(`.scratch-card[data-id="${id}"]`)
     if (!card) return
     card.classList.toggle('is-collapsed', on)
@@ -469,7 +482,7 @@ const ScratchNotes = (() => {
 
   const _busy = new Set()       // note ids being summarized
   const _summaryHidden = new Set()   // notes whose summary is hidden in the list (this session)
-  const _collapsed = new Set()       // collapsed notes (this session); everything starts expanded
+  const _open = new Set()            // expanded notes, remembered across restarts; everything else is collapsed
 
   /** The note's summary, if it still matches the note's text. */
   function _short(n) {
@@ -538,14 +551,10 @@ const ScratchNotes = (() => {
   const _tool = (act, label, icon, on = false, cls = '') =>
     `<button type="button" class="scratch-tool ${cls}${on ? ' is-on' : ''}" data-act="${act}" title="${label}" aria-label="${label}"${act === 'pin' ? ` aria-pressed="${on}"` : ''}>${icon}</button>`
 
-  function _badges(n) {
-    const editing = n.id === _editingId && _isLiveUntitled()
-    return (n.pinned ? `<span class="scratch-card__pin" title="Pinned">${PIN_SVG}</span>` : '')
-      + (editing ? '<span class="scratch-card__badge">Editing</span>' : '')
-  }
+  const _pinBadge = n => n.pinned ? `<span class="scratch-card__pin" title="Pinned">${PIN_SVG}</span>` : ''
 
   function _cardHTML(n) {
-    const short = _short(n), busy = _busy.has(n.id), closed = _collapsed.has(n.id)
+    const short = _short(n), busy = _busy.has(n.id), closed = !_open.has(n.id)
     const content = _content(n.text)
     const sm = (act, label, icon, on = false, cls = '') => _tool(act, label, icon, on, `scratch-tool--sm ${cls}`)
     return `
@@ -555,7 +564,6 @@ const ScratchNotes = (() => {
             <button type="button" class="scratch-card__toggle" data-act="toggle" aria-expanded="${!closed}" aria-controls="scratch-body-${n.id}">
               <span class="scratch-card__chevron" aria-hidden="true">${ICON.next}</span>
               <span class="scratch-card__title">${_esc(_title(n.text))}</span>
-              ${_badges(n)}
               <span class="scratch-card__snippet">${_esc(_snippet(n.text))}</span>
             </button>
           </h3>
@@ -582,12 +590,24 @@ const ScratchNotes = (() => {
       </article>`
   }
 
+  /** Pinned notes in their own group on top; no headings when nothing is pinned. */
+  function _groupsHTML(sorted) {
+    const pinned = sorted.filter(n => n.pinned), rest = sorted.filter(n => !n.pinned)
+    if (!pinned.length) return rest.map(_cardHTML).join('')
+    const group = (label, icon, notes) => !notes.length ? '' : `
+      <section class="scratch-group" aria-label="${label}">
+        <h2 class="scratch-group__title">${icon}${label}</h2>
+        ${notes.map(_cardHTML).join('')}
+      </section>`
+    return group('Pinned', PIN_SVG, pinned) + group('Notes', '', rest)
+  }
+
   function _noteHTML(n, i, total) {
     return `
       <header class="scratch-note__head">
         <button type="button" class="scratch-bar__back" data-act="collapse" title="Back to the Scratchpad (Esc)">${ICON.prev}Scratchpad</button>
         <span class="scratch-bar__sep">/</span>
-        <h2 class="scratch-note__title" id="scratch-note-title">${_esc(_title(n.text))}</h2>${_badges(n)}
+        <h2 class="scratch-note__title" id="scratch-note-title">${_esc(_title(n.text))}</h2>${_pinBadge(n)}
         <span class="scratch-view__spacer"></span>
         <div class="scratch-card__actions">
           <div class="scratch-tools" role="toolbar" aria-label="Note actions">
@@ -628,7 +648,7 @@ const ScratchNotes = (() => {
     const active = list.contains(document.activeElement) ? document.activeElement : null
     const focusId = active?.closest('[data-id]')?.dataset.id, focusAct = active?.dataset.act
     list.innerHTML = sorted.length
-      ? sorted.map(_cardHTML).join('')
+      ? _groupsHTML(sorted)
       : `<div class="scratch-empty">
            <p>No notes yet.</p>
            <p>Use <b>+ New note</b> to write, or <b>Paste as note</b> to drop in whatever you copied.</p>
