@@ -586,6 +586,9 @@ const AIConfigManager = (() => {
     const savedLaunchBehavior = localStorage.getItem('launchBehavior') || 'untitled'
     const launchBehaviorSel   = document.getElementById('launchBehavior')
     if (launchBehaviorSel) launchBehaviorSel.value = savedLaunchBehavior
+
+    const openFilesInSel = document.getElementById('openFilesIn')
+    if (openFilesInSel) openFilesInSel.value = localStorage.getItem('openFilesIn') || 'current-window'
   }
 
   /**
@@ -835,6 +838,10 @@ const AIConfigManager = (() => {
       FileTreeManager.refresh()
       RecentsPanel.applyExplorerMode()
       RecentsPanel.render()
+    })
+
+    document.getElementById('openFilesIn')?.addEventListener('change', e => {
+      localStorage.setItem('openFilesIn', e.target.value)
     })
 
     /* ── Launch behavior selector ─────────────────────────────────── */

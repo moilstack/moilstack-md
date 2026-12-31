@@ -162,8 +162,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onDiscardAndClose: (cb) => ipcRenderer.on('app:discard-and-close', () => cb()),
 
   // ── OS file open ────────────────────────────────────────────────────────
-  // Called by the main process when a .md file is opened from Windows Explorer
-  // or the taskbar jump list.
+  // Called by the main process when a .md file is opened from Finder or
+  // Windows Explorer while this window is open.
   onOpenFileFromOS: (cb) =>
     ipcRenderer.on('file:open-from-os', (_event, filePath) => cb(filePath)),
 
@@ -202,6 +202,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // ── Custom title-bar window controls ──────────────────────────────────────
   window: {
     minimize:          () => ipcRenderer.send('window:minimize'),
+    focus:             () => ipcRenderer.send('window:focus'),
     toggleMaximize:    () => ipcRenderer.send('window:maximize'),
     close:             () => ipcRenderer.send('window:close'),
     isMaximized:       () => ipcRenderer.invoke('window:is-maximized'),

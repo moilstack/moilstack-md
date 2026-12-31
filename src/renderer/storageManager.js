@@ -6,7 +6,8 @@
 const StorageManager = (() => {
 
   const RECENT_ITEMS_KEY  = 'recentItems';
-  const RECENT_MAX        = 10;
+  const RECENT_MAX        = 10;    // files
+  const RECENT_FOLDER_MAX = 100;   // folders have their own limit, so opening files never drops one
   const FOLDER_COLLAPSE_KEY = 'folderTreeCollapsed';
 
   /* ── Recent Items ─────────────────────────────────────────────────── */
@@ -14,6 +15,16 @@ const StorageManager = (() => {
   function getRecentItems() {
     try { return JSON.parse(localStorage.getItem(RECENT_ITEMS_KEY) || '[]'); }
     catch { return []; }
+  }
+
+  /** Keep the first RECENT_MAX files and the most recently opened RECENT_FOLDER_MAX folders. */
+  function _capRecent(items) {
+    const keep = new Set([
+      ...items.filter(i => i.type !== 'folder').slice(0, RECENT_MAX),
+      ...items.filter(i => i.type === 'folder')
+        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, RECENT_FOLDER_MAX),
+    ]);
+    return items.filter(i => keep.has(i));
   }
 
   // Re-opening an already-tracked item refreshes its name/preview/timestamp
@@ -26,7 +37,7 @@ const StorageManager = (() => {
       items[idx] = { ...items[idx], name, preview, timestamp: Date.now() };
     } else {
       items.unshift({ type, path: itemPath, name, preview, timestamp: Date.now() });
-      items = items.slice(0, RECENT_MAX);
+      items = _capRecent(items);
     }
     localStorage.setItem(RECENT_ITEMS_KEY, JSON.stringify(items));
   }

@@ -648,8 +648,8 @@ body.platform-darwin #app-header {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  min-width: 220px;
-  max-width: 320px;
+  width: 320px;
+  max-width: calc(100vw - 24px);
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -659,6 +659,17 @@ body.platform-darwin #app-header {
 }
 
 .folder-recent-dropdown.hidden { display: none; }
+
+/* All recent folders: about ten rows, then it scrolls */
+.folder-recent-list { max-height: min(336px, 50vh); overflow-y: auto; overscroll-behavior: contain; }
+.folder-recent-filter {
+  display: block; box-sizing: border-box; width: calc(100% - 12px); height: 30px; margin: 2px 6px 6px; padding: 0 10px;
+  font: inherit; font-size: 12.5px; color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 7px; background: var(--bg); outline: none;
+}
+.folder-recent-filter:focus { border-color: var(--primary); }
+.folder-recent-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.folder-recent-item__where { margin-left: 4px; font-size: 11px; font-weight: 400; color: var(--text-secondary); }
 
 .folder-recent-item {
   display: flex;
@@ -6759,64 +6770,63 @@ select.form-input {
 .whats-new__body li { margin-bottom: 6px; line-height: 1.5; }
 .whats-new__msg { color: var(--text-secondary); margin: 0; }
 
-/* ─── Scratchpad note cards (scratchNotes.js) ─────────────────────── */
+/* ─── Scratchpad note accordion (scratchNotes.js) ─────────────────────── */
 .scratch-view { position: absolute; inset: 0; z-index: 9; background: var(--bg); overflow-y: auto; }
 .scratch-view.hidden { display: none; }
-.scratch-view__inner { max-width: 1100px; margin: 0 auto; padding: 28px 24px 48px; }
+.scratch-view__inner { max-width: 900px; margin: 0 auto; padding: 28px 24px 48px; }
 [data-preview-width="full"] .scratch-view__inner { max-width: none; }
 .scratch-view__header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
 .scratch-view__title { margin: 0; font-size: 20px; font-weight: 600; color: var(--text-primary); }
 .scratch-view__hint { font-size: 12px; color: var(--text-secondary); }
 .scratch-view__spacer { flex: 1; }
 
-.scratch-grid {
-  display: grid; gap: 12px; align-items: start;
-  grid-auto-rows: 216px;          /* every card the same size, with or without In short */
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+.scratch-list, .scratch-group { display: flex; flex-direction: column; gap: 10px; }
+/* Pinned / Notes groups, shown once a note is pinned */
+.scratch-group + .scratch-group { margin-top: 14px; }
+.scratch-group__title {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 0 12px;
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
 }
-/* Flat tiles: a soft tint of the text colour, no border or shadow */
+.scratch-group__title svg { color: var(--primary); }
+/* Flat sections: a soft tint of the text colour, no border or shadow */
 .scratch-card {
-  display: flex; flex-direction: column; gap: 6px; min-width: 0; height: 100%; overflow: hidden;
-  padding: 14px 16px; border: none; border-radius: 12px;
-  background: color-mix(in srgb, var(--text-primary) 4%, var(--bg));
-  cursor: pointer; outline: none;
-  transition: background .15s, box-shadow .15s;
+  --card-bg: color-mix(in srgb, var(--text-primary) 4%, var(--bg));
+  min-width: 0; border-radius: 12px; background: var(--card-bg);
 }
-.scratch-card:hover { background: color-mix(in srgb, var(--text-primary) 7%, var(--bg)); }
-.scratch-card:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 70%, transparent); }
+/* The header stays at the top while its note scrolls, so it can always be collapsed */
+.scratch-card__head {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 14px 0 0;
+  border-radius: 12px; background: var(--card-bg);
+}
+.scratch-card__heading { flex: 1; min-width: 0; margin: 0; font: inherit; }
+.scratch-card__toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 11px 0 11px 12px;
+  border: 0; border-radius: 12px; background: none; font: inherit; text-align: left; cursor: pointer;
+}
+.scratch-card__toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.scratch-card__chevron { display: flex; flex-shrink: 0; color: var(--text-secondary); transform: rotate(90deg); transition: transform .15s; }
+.is-collapsed .scratch-card__chevron { transform: none; }
+.scratch-card__title { font-size: 14px; font-weight: 600; color: var(--text-primary); min-width: 0; overflow-wrap: anywhere; }
+.is-collapsed .scratch-card__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; max-width: 70%; }
+.scratch-card__snippet { display: none; }
+.is-collapsed .scratch-card__snippet {
+  display: block; flex: 1 1 0; min-width: 0; font-size: 12.5px; color: var(--text-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.scratch-card__pin { display: flex; flex-shrink: 0; color: var(--primary); }
+.scratch-card__time { flex-shrink: 0; font-size: 11px; color: var(--section-header); }
 
-.scratch-card__head { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
-.scratch-card__title {
-  margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text-primary);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
-}
-.scratch-card .scratch-card__title { flex: 1; }
-.scratch-card__pin { display: flex; color: var(--primary); }
-.scratch-card__badge {
-  font-size: 10.5px; padding: 1px 7px; border-radius: 8px;
-  color: var(--active-file-text); background: var(--active-file-bg);
-}
-.scratch-card__foot { font-size: 11px; color: var(--section-header); flex-shrink: 0; margin-top: auto; }
-
-/* Rendered Markdown, compact: ~3 lines in a closed card, everything when open */
-.scratch-card .preview-content { padding: 0; margin: 0; max-width: none; font-size: 12.5px; line-height: 1.55; color: var(--text-secondary); }
+.scratch-card__body { padding: 0 20px 16px 35px; }
+.is-collapsed .scratch-card__body { display: none; }
+.scratch-card .preview-content { padding: 0; margin: 0; max-width: none; line-height: 1.65; overflow-wrap: anywhere; }
 .scratch-card .preview-content > :first-child { margin-top: 0; }
 .scratch-card .preview-content > :last-child { margin-bottom: 0; }
-.scratch-card__preview {
-  flex: 1; min-height: 0; overflow: hidden; position: relative; pointer-events: none;
-  /* fade the last line instead of cutting it */
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 1.6em), transparent);
-          mask-image: linear-gradient(180deg, #000 calc(100% - 1.6em), transparent);
-}
-.scratch-card__preview :is(h1, h2, h3, h4, h5, h6) { font-size: 12.5px; margin: 0; border: 0; padding: 0; }
-.scratch-card__preview :is(p, ul, ol, pre, blockquote, table, .code-block) { margin: 0 0 2px; }
-.scratch-card__preview .code-copy-btn { display: none; }
-.scratch-card__preview pre { padding: 2px 6px; }
 .scratch-card__empty { font-style: italic; color: var(--section-header); margin: 0; }
 
 .scratch-card__actions { display: flex; align-items: center; gap: 8px; }
 
-/* Open note: a plain page filling the content area, in place of the grid */
+/* Open note: a plain page filling the content area, in place of the list */
 .scratch-note { position: absolute; inset: 0; z-index: 10; display: flex; background: var(--preview-bg); }
 .scratch-note.hidden { display: none; }
 .scratch-note__panel { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; outline: none; }
@@ -6836,28 +6846,18 @@ select.form-input {
   padding: 8px 76px 8px 22px;   /* right: clear of the floating AI button */
 }
 .scratch-note__count { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
-.scratch-card__head { position: relative; }
-/* Quick actions on each card: shown on hover / keyboard focus */
-.scratch-card__quick {
-  display: flex; gap: 2px; margin: -4px -6px -4px 0;
-  opacity: 0; transition: opacity .12s;
-}
+/* Actions on each note: shown on hover / keyboard focus */
+.scratch-card__quick { display: flex; flex-shrink: 0; gap: 2px; opacity: 0; transition: opacity .12s; }
 .scratch-card:hover .scratch-card__quick,
-.scratch-card:focus-within .scratch-card__quick,
-.scratch-card--short .scratch-card__quick { opacity: 1; }
-.scratch-card--short .scratch-card__quick .scratch-tool--danger { opacity: 0; }
-.scratch-card:hover .scratch-card__quick .scratch-tool--danger,
-.scratch-card:focus-within .scratch-card__quick .scratch-tool--danger { opacity: 1; }
+.scratch-card:focus-within .scratch-card__quick { opacity: 1; }
 .scratch-tool--sm { width: 24px; height: 22px; }
 .scratch-tool--sm svg { width: 13px; height: 13px; }
 @media (hover: none) { .scratch-card__quick { opacity: 1; } }
 
-/* In short on a card: replaces the text preview, tinted like the banner */
+/* In short on a note: above its text, tinted like the banner */
 .scratch-card__summary {
-  font-size: 12.5px; line-height: 1.55; color: var(--text-primary);
-  padding: 7px 9px; border-radius: 7px;
-  flex: 1; min-height: 0; overflow: hidden;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6;
+  font-size: 13px; line-height: 1.55; color: var(--text-primary);
+  margin-bottom: 12px; padding: 8px 11px; border-radius: 7px;
   background: color-mix(in srgb, var(--primary) 9%, transparent);
 }
 .scratch-card__summary strong { font-weight: 650; }
@@ -6894,7 +6894,7 @@ select.form-input {
 .scratch-btn--danger { color: #dc2626; }
 .scratch-btn--icon { padding: 0 8px; color: var(--text-secondary); }
 
-.scratch-empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--text-secondary); font-size: 13px; }
+.scratch-empty { padding: 40px 0; text-align: center; color: var(--text-secondary); font-size: 13px; }
 .scratch-empty p { margin: 4px 0; }
 
 /* Bar above the editor while a Scratchpad note is open */
@@ -6910,6 +6910,7 @@ select.form-input {
   color: var(--primary); cursor: pointer;
 }
 .scratch-bar__back:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.scratch-bar__tools { display: flex; align-items: center; gap: 2px; }
 .scratch-bar__sep { color: var(--section-header); }
 .scratch-bar__title { color: var(--text-primary); font-weight: 500; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .scratch-bar__status { color: var(--section-header); font-size: 11.5px; }

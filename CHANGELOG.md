@@ -7,16 +7,39 @@ All notable new features and critical fixes for MoilStack .md.
 ## [Unreleased]
 
 ### Added
-- **Scratchpad note cards** — click *Scratchpad* in Recent Files to see your quick notes as flat, equal-size cards, each with a title (its first line) and its rendered text. Click a card (or press Enter) to open the full note in a dialog over the grid, with an icon toolbar for **In short**, **Copy**, **Copy as Markdown**, **Save as file…**, **Pin** and **Delete** (with Undo), plus **Edit**; ← / → step through notes and Esc closes it. *Edit* (or double-click) opens the note in the normal editor with every feature; typing there keeps the card up to date. While a note is open, a bar above the editor shows **← Scratchpad / note title** with **Copy**, **Save as file…** and **Done** (or press Esc), which returns to the grid with the note's card highlighted. **+ New note** and **Paste as note** add notes in one click. Notes are kept automatically in the app's own data, never in your folders; the existing Scratchpad text becomes the first card.
+- **Choose where files from Finder / Explorer open** — *Settings → Open files from Finder / Explorer*: *In the current window* (default) or *In a new window*.
+
+### Changed
+- **Files from Finder / Explorer open in the current window** — instead of a new window. The sidebar keeps the folder you have open, and the file is listed at the top of Recent Files, right below Scratchpad.
+- **Scratchpad accordion** — notes are now full-width sections, collapsed by default. Click a note's header to expand it; it stays open, even after a restart, until you collapse it or use *Collapse all*. *Expand all* opens every note. Pinned notes have their own **Pinned** group at the top. The header stays in view while a long note scrolls, and hovering shows every action: **In short**, **Copy**, **Copy as Markdown**, **Save as file…**, **Pin**, **Open full page**, **Edit** and **Delete**. Double-click a note to edit it. The *In short* summary now appears above the note's text instead of replacing it.
+- **Scratchpad note bar uses icons** — while editing a note, the bar above the editor shows icons for **Copy text**, **Copy as Markdown** and **Save as file…**, and a **×** to close the note instead of *Done*.
+- **Folder menu shows all your recent folders** — up to 100, in a scrolling list with a search box (by name or path) once there are 8 or more. ↑ / ↓ move through the list and Enter opens the first match. Folders with the same name also show where they are.
+
+### Fixed
+- **No more "Editing" label in the Scratchpad list** — going back to the list saves the note, so it no longer looks as if it's still being edited.
+- **Scratchpad checkboxes are saved** — ticking a checkbox in the note list or the full page view now updates the note; before, it only stuck when changed in the editor.
+- **Recent folders no longer disappear** — files and folders shared one 10-item list, so opening files pushed folders out of the folder menu.
+
+---
+
+## [1.1.9] - 2026-12-19
+
+### Added
+- **Scratchpad note cards** — click *Scratchpad* in Recent Files to see your quick notes as flat, equal-size cards, each with a title (its first line) and its rendered text. Click a card (or press Enter) to open the full note as a plain page in the content area, with a *← Scratchpad* back link and an icon toolbar for **In short**, **Copy**, **Copy as Markdown**, **Save as file…**, **Pin** and **Delete** (with Undo), plus **Edit**; ← / → step through notes and Esc goes back to the cards. *Edit* (or double-click) opens the note in the normal editor with every feature; typing there keeps the card up to date. While a note is open, a bar above the editor shows **← Scratchpad / note title** with **Copy**, **Save as file…** and **Done** (or press Esc), which returns to the grid with the note's card highlighted. **+ New note** and **Paste as note** in the header toolbar add notes in one click. Notes are kept automatically in the app's own data, never in your folders; the existing Scratchpad text becomes the first card.
 - **Organize with AI** — the new folder button in the Explorer header, or *Organize with AI…* in a folder's right-click menu, suggests better folders for your files. Choose *Restructure my folders* (the AI designs a better structure and can rename, merge and remove folders), *Keep my folders* or *Suggest new folders too*. Compare your folders *Now* and *After* side by side: untick or change any move, rename folders with the pencil, and *After* updates. Nothing changes until you apply it, and *Undo* puts everything back. Only folders that are empty on disk are ever removed. Only a short extract of each file is sent to your AI model; files that seem to contain keys or passwords are sent by name only.
-- **In short for Scratchpad notes** — hover a card and click ✨ to get a one- or two-sentence AI summary. Cards with a summary show it instead of the text (✨ switches back), and the note dialog shows it as an *In short* banner. Summaries are saved with the note and only regenerated on request; editing the note hides an out-of-date summary. Each card also has a hover **Delete** icon.
+- **In short for Scratchpad notes** — hover a card and click ✨ to get a one- or two-sentence AI summary. Cards with a summary show it instead of the text (✨ switches back), and the open note shows it as an *In short* banner. Summaries are saved with the note and only regenerated on request; editing the note hides an out-of-date summary. Each card also has a hover **Delete** icon.
 - **API key check before In short** — before a note or file is sent for a summary, it's checked on your device for things that look like API keys, tokens or private keys (OpenAI, Anthropic, AWS, GitHub, Google, Slack, Stripe, JWTs, `api_key = …` and similar). If any are found, you're asked first (*Summarize anyway*); clean text is summarized straight away.
 - **Translucent sidebar** — on macOS the Explorer sidebar and the title bar above it use the native frosted-glass material, like Finder, Notes and Mail; on Windows 11 (22H2+) they use Mica. Sidebar rows use rounded, see-through highlights to match. Dark themes switch to the dark glass with a lighter tint. Reduce Transparency, high contrast, Windows 10 and older systems keep the solid sidebar.
 
 ### Changed
 - **Midnight theme** — now a deep navy-charcoal (content `#101318`) instead of near-pure black, so it has depth and sits well next to the frosted sidebar. The teal accent is unchanged.
-- **Grouped editor toolbar** — Save, Export, Focus and Full width sit together in one rounded button group, macOS style. With the translucent sidebar, the toolbar uses the content background with no divider lines, so the title bar, toolbar and document read as one surface.
-- **App appearance follows the theme** — native menus, dialogs and the sidebar material use light or dark to match the chosen theme, not the system setting.
+- **Unified toolbar header** — the document tools (Save, Export, Focus, Full width), Search, AI and the Edit / Preview / Split switch now sit in one header row, with Ideas, Tasks, Explorer, Theme and Settings grouped together on the right. Search is a round icon button (⌘⇧F / Ctrl+Shift+F still opens it). Document tools are hidden on the welcome screen and Scratchpad. The header uses the content background with no divider lines, so the title bar, toolbar and document read as one surface.
+- **Refreshed dialogs and menus** — Settings, model, label, confirm, Table Builder and Version History dialogs use a frosted panel with rounder corners, more padding and a round close button; buttons are pill-shaped. Right-click, file, folder, AI, File (☰), theme, model and folder menus are frosted with rounded rows.
+- **Search dialog** — roomier, Spotlight-style look.
+- **AI chat** — the floating button is a frosted circle with a sparkle (turns to × when open). The popup is frosted, your messages show in accent-tinted bubbles, and the composer is one rounded card with an Ask / Edit switch and a round send button.
+- **Recent Files** — the open button uses an open-folder icon.
+- **Sidebar** — no divider lines around the Pinned section.
+- **App appearance follows the theme** — until you choose a theme, the app follows the system Light / Dark setting. Once chosen, native menus, dialogs and the sidebar material use light or dark to match the theme.
 
 ### Fixed
 - **Moved files keep their pin, label and version history** — also when you drag a file to another folder, use Suggest Folder or rename a folder.

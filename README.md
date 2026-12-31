@@ -6,7 +6,7 @@
 
 An open-source desktop **Markdown AI editor** and standalone markdown viewer built with Electron. Write, edit, and view Markdown files with syntax highlighting, a live preview pane, and an integrated AI assistant — with the option to run everything privately on your machine.
 
-![MoilStack .md](assets/04_moilstack-md_Preview-InShort.png)
+![MoilStack .md showing a document in Preview with an In Short summary](assets/09_moilstack-md_Preview.png)
 
 ## Download
 
@@ -24,10 +24,11 @@ Windows SmartScreen warning or Linux launch issues? See the [Install Guide](INST
 
 **AI**
 - **✨ AI actions** — right-click selected text to fix grammar, improve, shorten, translate and more; use the toolbar ✨ AI button to summarize, add a table of contents, proofread, or suggest tags
-- **Review before applying** — see changes highlighted, then Accept, Reject or Retry
+- **Review before applying** — ✨ AI actions show their changes highlighted, then you Accept, Reject or Retry
 - **AI Assistant chat** — ask questions about your document, get a plain-language Explain, or request any other change
 - **In Short** — a one- or two-sentence AI summary at the top of Preview, with suggested tags
 - **AI file helpers** — right-click a file to Rename with AI, Suggest Folder, or Identify Tasks
+- **Organize with AI** — get a better folder structure for your files, compare *Now* and *After*, and adjust it; nothing moves until you apply it
 - **Any model** — OpenAI-compatible APIs (Groq, Gemini, OpenAI, Mistral…), Anthropic, Ollama (fully offline), or CLI tools like Claude Code
 
 **Files**
@@ -36,7 +37,8 @@ Windows SmartScreen warning or Linux launch issues? See the [Install Guide](INST
 - **Labels & tags** — colour-label files and add searchable frontmatter tags
 - **Version History** — every save is backed up; browse and restore old versions
 - **Pinned files** — keep your most-used files at the top of the Explorer
-- **Safe by default** — every AI change can be undone with `Ctrl+Z`
+- **Scratchpad** — quick notes kept in the app, not in your folders; pin them, summarize them with AI, or save them as files
+- **Safe by default** — AI edits to your document can be undone with `Ctrl+Z`, and Organize with AI has its own Undo
 
 **Tasks & Ideas**
 - **Per-folder Tasks and Ideas** — stored as plain Markdown (`_tasks.md`, `_ideas.md`) in the folder
@@ -47,16 +49,10 @@ Windows SmartScreen warning or Linux launch issues? See the [Install Guide](INST
 ## Screens
 
 ### Review AI changes before applying
-![AI change shown as a diff with Accept, Reject and Retry](assets/08_moilstack-md_AI-Review.png)
-
-### AI Assistant — Explain a document
-![AI Assistant explaining a document](assets/05_moilstack-md_AI-Assistant.png)
-
-### Tasks for a folder
-![Tasks grouped by date](assets/07_moilstack-md_Tasks.png)
+![AI change shown as a diff with Accept, Reject and Retry](assets/10_moilstack-md_AI-Review.png)
 
 ### AI helpers on right-click
-![File right-click menu with Rename with AI, Suggest Folder and Identify Tasks](assets/06_moilstack-md_File-Menu.png)
+![File right-click menu with Rename with AI, Suggest Folder and Identify Tasks](assets/11_moilstack-md_File-Menu.png)
 
 ## Documentation
 

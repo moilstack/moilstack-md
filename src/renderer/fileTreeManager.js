@@ -119,7 +119,7 @@ const FileTreeManager = (() => {
       return `
       <div class="file-item file-item--pinned file-item--with-preview"
            draggable="true"
-           data-path="${escapedPath}" title="${escapedPath}"
+           data-path="${escapedPath}"
            style="padding-left:${14 + indent}px">
         <div class="file-item__tree-row">
           ${_fileIconSVG(fileName)}
@@ -137,7 +137,7 @@ const FileTreeManager = (() => {
     return `
       <div class="file-item${pinned ? ' file-item--pinned' : ''}"
            draggable="true"
-           data-path="${escapedPath}" title="${escapedPath}"
+           data-path="${escapedPath}"
            style="padding-left:${14 + indent}px">
         ${_fileIconSVG(fileName)}
         <span>${fileName}</span>
@@ -161,7 +161,7 @@ const FileTreeManager = (() => {
     return `
       <div class="file-item file-item--flat${pinned ? ' file-item--pinned' : ''}"
            draggable="true"
-           data-path="${escapedPath}" title="${escapedPath}">
+           data-path="${escapedPath}">
         <div class="file-item__main">
           ${_fileIconSVG(file.name)}
           <span class="file-item__name">${file.name}</span>
@@ -186,8 +186,7 @@ const FileTreeManager = (() => {
       <div class="folder-row${collapsed ? '' : ' open'}"
            data-folder-path="${escapedPath}"
            data-depth="${depth}"
-           style="padding-left:${8 + indent}px"
-           title="${escapedPath}">
+           style="padding-left:${8 + indent}px">
         <svg class="folder-row__chevron" width="10" height="10" viewBox="0 0 10 10"
              fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <path d="M3 2l4 3-4 3" stroke="currentColor" stroke-width="1.4"
@@ -644,6 +643,8 @@ const FileTreeManager = (() => {
       dropdown.appendChild(h);
     }
 
+    const FILTER_FROM = 8;   // show the search box once there are this many recent folders
+
     function _populateDropdown() {
       const current = sessionStorage.getItem('lastFolder') || '';
       const folders = StorageManager.getRecentFolders();
@@ -677,7 +678,48 @@ const FileTreeManager = (() => {
         dropdown.appendChild(empty);
       }
 
-      recents.forEach(item => {
+      const list = document.createElement('div');
+      list.className = 'folder-recent-list';
+
+      if (recents.length >= FILTER_FROM) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'folder-recent-filter';
+        input.placeholder = `Search ${recents.length} folders…`;
+        input.setAttribute('aria-label', 'Search recent folders');
+        input.spellcheck = false;
+        input.addEventListener('input', () => { _renderRecents(list, recents, input.value); list.scrollTop = 0; });
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); list.querySelector('.folder-recent-item')?.click(); }
+        });
+        dropdown.appendChild(input);
+      }
+      dropdown.appendChild(list);
+      _renderRecents(list, recents, '');
+
+      const sep = document.createElement('div');
+      sep.className = 'folder-recent-separator';
+      dropdown.appendChild(sep);
+
+      _appendAddFolder();
+    }
+
+    /** The recent folders whose name or path contains every word of the query. */
+    function _renderRecents(list, recents, query) {
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const shown = recents.filter(f => words.every(w => f.path.toLowerCase().includes(w)));
+      const nameCount = {};
+      recents.forEach(f => { nameCount[f.name] = (nameCount[f.name] || 0) + 1; });
+      list.innerHTML = '';
+
+      if (!shown.length && words.length) {
+        const empty = document.createElement('div');
+        empty.className = 'folder-recent-empty';
+        empty.textContent = 'No matching folders';
+        list.appendChild(empty);
+      }
+
+      shown.forEach(item => {
         // A <div> here, not a <button> — it needs to nest the remove
         // button below, and a <button> can't legally contain another
         // <button> (the browser would silently close the outer one early).
@@ -689,7 +731,10 @@ const FileTreeManager = (() => {
 
         row.innerHTML = `
           ${FOLDER_ICON_SVG}
-          <span class="folder-recent-item__name">${_escHtml(item.name)}</span>
+          <span class="folder-recent-item__name">${_escHtml(item.name)}${
+            // Say where it is when that's what matched, or when another folder has the same name
+            words.length || nameCount[item.name] > 1
+              ? ` <span class="folder-recent-item__where">${_escHtml(_shortParent(item.path))}</span>` : ''}</span>
           <span class="folder-recent-item__time">${_timeAgo(item.timestamp)}</span>
           <button class="folder-recent-remove-btn" title="Remove from Recents"
                   aria-label="Remove ${_escHtml(item.name)} from recent folders">
@@ -714,16 +759,19 @@ const FileTreeManager = (() => {
         row.querySelector('.folder-recent-remove-btn').addEventListener('click', (e) => {
           e.stopPropagation();
           StorageManager.removeRecentItem(item.path);
-          _populateDropdown(); // refresh in place, keep the dropdown open
+          // refresh in place: keep the dropdown open, with its search and scroll position
+          recents.splice(recents.indexOf(item), 1);
+          const top = list.scrollTop;
+          if (recents.length) _renderRecents(list, recents, query);
+          else _populateDropdown();
+          list.scrollTop = top;
         });
 
-        dropdown.appendChild(row);
+        list.appendChild(row);
       });
+    }
 
-      const sep = document.createElement('div');
-      sep.className = 'folder-recent-separator';
-      dropdown.appendChild(sep);
-
+    function _appendAddFolder() {
       const add = document.createElement('div');
       add.className = 'folder-recent-item folder-recent-add';
       add.setAttribute('role', 'menuitem');
@@ -751,12 +799,23 @@ const FileTreeManager = (() => {
       _populateDropdown();
       dropdown.classList.remove('hidden');
       btn.setAttribute('aria-expanded', 'true');
+      dropdown.querySelector('.folder-recent-filter')?.focus();
     }
 
     function _closeDropdown() {
       dropdown.classList.add('hidden');
       btn.setAttribute('aria-expanded', 'false');
     }
+
+    // ↑ / ↓ move between the search box and the rows
+    dropdown.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const stops = [...dropdown.querySelectorAll('.folder-recent-filter, .folder-recent-item[tabindex]')];
+      const at = stops.indexOf(document.activeElement?.closest('.folder-recent-filter, .folder-recent-item'));
+      const next = stops[at + (e.key === 'ArrowDown' ? 1 : -1)];
+      e.preventDefault();
+      next?.focus();
+    });
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();

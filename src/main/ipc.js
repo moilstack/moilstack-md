@@ -317,6 +317,12 @@ function registerIpcHandlers() {
 
   // ── Custom title-bar window controls ──────────────────────────────────────
   ipcMain.on('window:minimize',  (e) => { BrowserWindow.fromWebContents(e.sender)?.minimize() })
+  ipcMain.on('window:focus', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    if (win?.isMinimized()) win.restore()
+    win?.show()
+    win?.focus()
+  })
   ipcMain.on('window:maximize',  (e) => { const w = BrowserWindow.fromWebContents(e.sender); w?.isMaximized() ? w.restore() : w.maximize() })
   ipcMain.on('window:close',     (e) => { BrowserWindow.fromWebContents(e.sender)?.close() })
   ipcMain.handle('window:is-maximized', (e) => BrowserWindow.fromWebContents(e.sender)?.isMaximized() ?? false)
